@@ -117,7 +117,7 @@ MINIO_ACCESS_KEY = os.getenv('MINIO_ACCESS_KEY', 'hubnexusai')
 MINIO_SECRET_KEY = os.getenv('MINIO_SECRET_KEY', 'hub123nexusai')
 MINIO_BUCKET_NAME = os.getenv('MINIO_BUCKET_NAME', 'qiro-media')
 MINIO_USE_SSL = os.getenv('MINIO_USE_SSL', 'False').lower() in ('true', '1', 'yes', 't')
-MINIO_PUBLIC_PROTOCOL = os.getenv('MINIO_PUBLIC_PROTOCOL', 'https:')
+MINIO_PUBLIC_PROTOCOL = f"{os.getenv('MINIO_PUBLIC_PROTOCOL', 'https').rstrip(':')}:"
 
 if USE_MINIO:
     if 'storages' not in INSTALLED_APPS:

@@ -4,28 +4,28 @@ services:
   qiro-web:
     image: hubnexusai/gpfx-backend:latest
     environment:
-      - DEBUG=False
-      - SECRET_KEY=qiro-prod-secret-key-mudar-se-necessario
-      - DB_NAME=qiro
-      - DB_USER=postgres
-      - DB_PASSWORD=hub123nexusai
-      - DB_HOST=postgres
-      - DB_PORT=5432
+      - "DEBUG=False"
+      - "SECRET_KEY=qiro-prod-secret-key-mudar-se-necessario"
+      - "DB_NAME=qiro"
+      - "DB_USER=postgres"
+      - "DB_PASSWORD=hub123nexusai"
+      - "DB_HOST=postgres"
+      - "DB_PORT=5432"
       # MinIO (S3 Self-Hosted)
-      - USE_MINIO=True
-      - MINIO_ENDPOINT_URL=http://minio:9000
-      - MINIO_PUBLIC_DOMAIN=s3.testedev.online
-      - MINIO_PUBLIC_PROTOCOL=https:
-      - MINIO_ACCESS_KEY=hubnexusai
-      - MINIO_SECRET_KEY=hub123nexusai
-      - MINIO_BUCKET_NAME=qiro-media
-      - MINIO_USE_SSL=False
+      - "USE_MINIO=True"
+      - "MINIO_ENDPOINT_URL=http://minio:9000"
+      - "MINIO_PUBLIC_DOMAIN=s3.testedev.online"
+      - "MINIO_PUBLIC_PROTOCOL=https"
+      - "MINIO_ACCESS_KEY=hubnexusai"
+      - "MINIO_SECRET_KEY=hub123nexusai"
+      - "MINIO_BUCKET_NAME=qiro-media"
+      - "MINIO_USE_SSL=False"
       # Redis (Cache, Sessões & Locks)
-      - REDIS_ENABLED=True
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - REDIS_DB=3
-      - REDIS_PASSWORD=
+      - "REDIS_ENABLED=True"
+      - "REDIS_HOST=redis"
+      - "REDIS_PORT=6379"
+      - "REDIS_DB=3"
+      - "REDIS_PASSWORD="
     networks:
       - traefik_public
       - digital_network
