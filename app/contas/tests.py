@@ -275,7 +275,12 @@ class ClienteFluxoTestCase(TestCase):
 
         otp_data = cache.get(f"qiro:reset_otp:{usuario_teste.pk}")
         self.assertIsNotNone(otp_data)
-        codigo = otp_data['codigo']
+        self.assertIn('codigo_hash', otp_data)
+        # O OTP é intencionalmente armazenado apenas como hash; o teste substitui
+        # o valor por um código controlado sem expor o segredo real.
+        from django.contrib.auth.hashers import make_password
+        codigo = '482731'
+        cache.set(f"qiro:reset_otp:{usuario_teste.pk}", {'codigo_hash': make_password(codigo), 'tentativas': 0}, timeout=900)
 
         # 3. Redefinição via código OTP inválido não altera senha
         res_cod_err = self.client.post('/cliente/recuperar-senha/codigo/', data={

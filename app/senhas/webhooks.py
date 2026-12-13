@@ -163,10 +163,8 @@ def disparar_webhook_recuperacao_senha(
         'usuario': {
             'id': str(usuario.id),
             'nome': usuario.get_full_name() or usuario.first_name or usuario.username,
-            'cpf': usuario.cpf or '',
             'email': usuario.email or '',
             'telefone_whatsapp': getattr(usuario, 'telefone', '') or '',
-            'papel': usuario.papel,
         },
     }
 

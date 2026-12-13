@@ -1,16 +1,22 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib import messages
 from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import send_mail
+from django.contrib.sessions.models import Session
+from django.core.exceptions import ValidationError
+from django.contrib.auth.hashers import make_password, check_password
 from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from datetime import datetime
+import hashlib
+import logging
 import secrets
 import uuid
 from django.utils import timezone
@@ -21,6 +27,9 @@ from senhas.models import Categoria, SenhaInscricao
 from competidores.models import Animal
 from financeiro.models import Transacao
 from senhas.webhooks import disparar_webhook_n8n, disparar_webhook_recuperacao_senha
+from auditoria.models import AuditoriaLog
+
+logger = logging.getLogger(__name__)
 
 
 def tela_inicial(request):
@@ -100,20 +109,70 @@ def _chave_otp_recuperacao(user_id):
     return f"qiro:reset_otp:{user_id}"
 
 
+def _chave_rate_reset(prefix, value):
+    digest = hashlib.sha256(str(value).strip().lower().encode('utf-8')).hexdigest()[:32]
+    return f"qiro:reset_rate:{prefix}:{digest}"
+
+
+def _ip_request(request):
+    return (request.META.get('REMOTE_ADDR') or 'unknown')[:64]
+
+
+def _incrementar_rate_limit(chave, janela):
+    """Incremento compatível com Redis e cache local, evitando janela sem TTL."""
+    if cache.add(chave, 1, timeout=janela):
+        return 1
+    try:
+        return cache.incr(chave)
+    except ValueError:
+        valor = int(cache.get(chave, 0)) + 1
+        cache.set(chave, valor, timeout=janela)
+        return valor
+
+
+def _registrar_auditoria_reset(request, acao, observacao, usuario=None):
+    try:
+        AuditoriaLog.objects.create(
+            usuario=usuario if getattr(usuario, 'is_authenticated', False) else None,
+            acao=acao,
+            entidade='RecuperacaoSenha',
+            registro_id=str(getattr(usuario, 'pk', 'anonymous')),
+            ip_origem=_ip_request(request) if request.META.get('REMOTE_ADDR') else None,
+            observacao=observacao,
+        )
+    except Exception:
+        logger.exception('Falha ao registrar auditoria de recuperação de senha')
+
+
+def _invalidar_sessoes_usuario(user):
+    """Remove sessões existentes do usuário depois da troca da senha."""
+    user_id = str(user.pk)
+    for session in Session.objects.filter(expire_date__gte=timezone.now()):
+        try:
+            if str(session.get_decoded().get('_auth_user_id')) == user_id:
+                session.delete()
+        except Exception:
+            logger.warning('Não foi possível invalidar sessão durante recuperação', exc_info=True)
+
+
 def _url_login_por_origem(origem):
     return '/equipe/login/' if origem == 'equipe' else '/cliente/login/'
 
 
 def _validar_e_atualizar_nova_senha(user, nova_senha, confirmar_senha):
-    """Valida política mínima de senha, atualiza no banco e limpa OTP em cache."""
-    if not nova_senha or len(nova_senha) < 6:
-        return 'A nova senha deve ter no mínimo 6 caracteres.'
+    """Aplica todos os validadores Django, atualiza senha e remove o OTP."""
     if nova_senha != confirmar_senha:
         return 'As senhas digitadas não conferem.'
+
+    try:
+        validate_password(nova_senha, user=user)
+    except ValidationError as exc:
+        return ' '.join(str(error) for error in exc.messages)
 
     user.set_password(nova_senha)
     user.save(update_fields=['password'])
     cache.delete(_chave_otp_recuperacao(user.pk))
+    _invalidar_sessoes_usuario(user)
     return None
 
 
@@ -123,7 +182,9 @@ def recuperar_senha(request):
     Gera link com token oficial do Django + código OTP de 6 dígitos (15 min)
     e envia pelos canais configurados (E-mail e Webhook n8n/WhatsApp).
     """
-    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip()
+    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip().lower()
+    if origem not in ('cliente', 'equipe'):
+        origem = 'cliente'
     url_login = _url_login_por_origem(origem)
     enviado = False
 
@@ -137,6 +198,21 @@ def recuperar_senha(request):
                 'enviado': False,
             })
 
+        ip_key = _chave_rate_reset('ip', _ip_request(request))
+        identifier_key = _chave_rate_reset('identifier', identificador)
+        rate_limit = int(getattr(settings, 'PASSWORD_RESET_RATE_LIMIT', 3))
+        rate_window = int(getattr(settings, 'PASSWORD_RESET_RATE_WINDOW', 900))
+        ip_count = int(cache.get(ip_key, 0) or 0)
+        identifier_count = int(cache.get(identifier_key, 0) or 0)
+        if int(ip_count) >= rate_limit or int(identifier_count) >= rate_limit:
+            _registrar_auditoria_reset(request, AuditoriaLog.TipoAcao.EDICAO, 'Solicitação bloqueada por limite de recuperação.')
+            messages.error(request, 'Muitas solicitações. Aguarde alguns minutos e tente novamente.')
+            return render(request, 'cliente/recuperar_senha.html', {
+                'origem': origem, 'url_login': url_login, 'enviado': False,
+            })
+        _incrementar_rate_limit(ip_key, rate_window)
+        _incrementar_rate_limit(identifier_key, rate_window)
+
         usuario = _buscar_usuario_por_identificador(identificador)
         if usuario:
             uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
@@ -144,31 +220,39 @@ def recuperar_senha(request):
             caminho_reset = reverse('redefinir_senha_token', kwargs={'uidb64': uidb64, 'token': token})
             if origem == 'equipe':
                 caminho_reset = f"{caminho_reset}?origem=equipe"
-            link_redefinicao = request.build_absolute_uri(caminho_reset)
+            public_app_url = getattr(settings, 'PUBLIC_APP_URL', '').rstrip('/')
+            link_redefinicao = (
+                f"{public_app_url}{caminho_reset}"
+                if public_app_url else request.build_absolute_uri(caminho_reset)
+            )
 
             codigo_otp = f"{secrets.randbelow(1000000):06d}"
             ttl = int(getattr(settings, 'PASSWORD_RESET_TIMEOUT', 900))
             cache.set(
                 _chave_otp_recuperacao(usuario.pk),
-                {'codigo': codigo_otp, 'tentativas': 0},
+                {'codigo_hash': make_password(codigo_otp), 'tentativas': 0},
                 timeout=ttl,
             )
 
             if usuario.email:
+                ttl_minutos = max(1, ttl // 60)
                 corpo = (
                     f"Olá, {usuario.first_name or usuario.username}!\n\n"
                     f"Recebemos uma solicitação para redefinir sua senha no QIRO.\n"
-                    f"Código de verificação: {codigo_otp} (válido por 15 minutos)\n"
+                    f"Código de verificação: {codigo_otp} (válido por {ttl_minutos} minutos)\n"
                     f"Ou acesse o link abaixo para criar sua nova senha:\n{link_redefinicao}\n\n"
                     f"Se você não solicitou essa alteração, ignore esta mensagem."
                 )
-                send_mail(
-                    subject='QIRO — Recuperação de Senha',
-                    message=corpo,
-                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@qiro.testedev.online'),
-                    recipient_list=[usuario.email],
-                    fail_silently=True,
-                )
+                try:
+                    send_mail(
+                        subject='QIRO — Recuperação de Senha',
+                        message=corpo,
+                        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@qiro.testedev.online'),
+                        recipient_list=[usuario.email],
+                        fail_silently=False,
+                    )
+                except Exception:
+                    logger.exception('Falha ao enviar recuperação por e-mail')
 
             disparar_webhook_recuperacao_senha(
                 usuario,
@@ -178,11 +262,13 @@ def recuperar_senha(request):
             )
 
         enviado = True
+        _registrar_auditoria_reset(request, AuditoriaLog.TipoAcao.EDICAO, 'Solicitação de recuperação processada.', usuario)
 
     return render(request, 'cliente/recuperar_senha.html', {
         'origem': origem,
         'url_login': url_login,
         'enviado': enviado,
+        'reset_timeout_minutes': max(1, int(getattr(settings, 'PASSWORD_RESET_TIMEOUT', 900)) // 60),
     })
 
 
@@ -190,7 +276,9 @@ def redefinir_senha_token(request, uidb64, token):
     """
     Redefinição de senha via link com token criptográfico enviado por e-mail/WhatsApp.
     """
-    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip()
+    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip().lower()
+    if origem not in ('cliente', 'equipe'):
+        origem = 'cliente'
     url_login = _url_login_por_origem(origem)
 
     usuario = None
@@ -209,8 +297,13 @@ def redefinir_senha_token(request, uidb64, token):
         if erro:
             messages.error(request, erro)
         else:
+            _registrar_auditoria_reset(request, AuditoriaLog.TipoAcao.EDICAO, 'Senha redefinida via token.', usuario)
             messages.success(request, 'Senha redefinida com sucesso! Já pode acessar sua conta.')
             return redirect(url_login)
+
+    if request.method == 'POST' and not token_valido:
+        _registrar_auditoria_reset(request, AuditoriaLog.TipoAcao.EDICAO, 'Tentativa com token de recuperação inválido.', usuario)
+        messages.error(request, 'Este link é inválido ou já expirou. Solicite uma nova recuperação.')
 
     return render(request, 'cliente/redefinir_senha.html', {
         'modo': 'token',
@@ -224,7 +317,9 @@ def redefinir_senha_codigo(request):
     """
     Redefinição de senha usando o código OTP de 6 dígitos enviado por WhatsApp/e-mail.
     """
-    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip()
+    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip().lower()
+    if origem not in ('cliente', 'equipe'):
+        origem = 'cliente'
     url_login = _url_login_por_origem(origem)
 
     if request.method == 'POST':
@@ -246,7 +341,7 @@ def redefinir_senha_codigo(request):
                 'identificador': identificador,
             })
 
-        if not secrets.compare_digest(str(registro.get('codigo', '')), codigo):
+        if not check_password(codigo, registro.get('codigo_hash', '')):
             tentativas = int(registro.get('tentativas', 0)) + 1
             if tentativas >= 5:
                 cache.delete(_chave_otp_recuperacao(usuario.pk))
@@ -254,7 +349,7 @@ def redefinir_senha_codigo(request):
             else:
                 cache.set(
                     _chave_otp_recuperacao(usuario.pk),
-                    {'codigo': registro.get('codigo'), 'tentativas': tentativas},
+                    {'codigo_hash': registro.get('codigo_hash'), 'tentativas': tentativas},
                     timeout=int(getattr(settings, 'PASSWORD_RESET_TIMEOUT', 900)),
                 )
                 messages.error(request, 'Código incorreto. Verifique e tente novamente.')
@@ -279,6 +374,7 @@ def redefinir_senha_codigo(request):
             })
 
         messages.success(request, 'Senha redefinida com sucesso! Já pode acessar sua conta.')
+        _registrar_auditoria_reset(request, AuditoriaLog.TipoAcao.EDICAO, 'Senha redefinida via OTP.', usuario)
         return redirect(url_login)
 
     return render(request, 'cliente/redefinir_senha.html', {

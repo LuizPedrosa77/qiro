@@ -207,6 +207,9 @@ else:
 
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'QIRO Vaquejada <noreply@qiro.testedev.online>')
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', '900'))
+PUBLIC_APP_URL = os.getenv('PUBLIC_APP_URL', '').rstrip('/')
+PASSWORD_RESET_RATE_LIMIT = int(os.getenv('PASSWORD_RESET_RATE_LIMIT', '3'))
+PASSWORD_RESET_RATE_WINDOW = int(os.getenv('PASSWORD_RESET_RATE_WINDOW', '900'))
 
 # ═══════════════════════════════════════════════════════════════
 # INTEGRAÇÃO N8N & WEBHOOKS DE VAQUEJADA
