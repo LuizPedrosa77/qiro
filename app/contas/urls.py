@@ -4,6 +4,9 @@ from contas import views
 urlpatterns = [
     path('', views.tela_inicial, name='tela_inicial'),
     path('cliente/login/', views.cliente_login, name='cliente_login'),
+    path('cliente/recuperar-senha/', views.recuperar_senha, name='recuperar_senha'),
+    path('cliente/recuperar-senha/codigo/', views.redefinir_senha_codigo, name='redefinir_senha_codigo'),
+    path('cliente/redefinir-senha/<uidb64>/<token>/', views.redefinir_senha_token, name='redefinir_senha_token'),
     path('cliente/cadastro/', views.cliente_cadastro, name='cliente_cadastro'),
     path('cliente/logout/', views.cliente_logout, name='cliente_logout'),
     path('cliente/secretaria/', views.cliente_secretaria, name='cliente_secretaria'),

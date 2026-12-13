@@ -1,9 +1,17 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.tokens import default_token_generator
 from django.contrib import messages
+from django.conf import settings
+from django.core.cache import cache
+from django.core.mail import send_mail
 from django.db.models import Q, Sum
+from django.urls import reverse
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from datetime import datetime
+import secrets
 import uuid
 from django.utils import timezone
 
@@ -12,7 +20,7 @@ from eventos.models import Evento
 from senhas.models import Categoria, SenhaInscricao
 from competidores.models import Animal
 from financeiro.models import Transacao
-from senhas.webhooks import disparar_webhook_n8n
+from senhas.webhooks import disparar_webhook_n8n, disparar_webhook_recuperacao_senha
 
 
 def tela_inicial(request):
@@ -68,6 +76,217 @@ def cliente_login(request):
             messages.error(request, 'CPF/E-mail ou senha incorretos. Verifique e tente novamente.')
 
     return render(request, 'cliente/login.html')
+
+
+def _buscar_usuario_por_identificador(identificador):
+    """Localiza usuário ativo por CPF (com/sem pontuação), e-mail ou username."""
+    identificador = (identificador or '').strip()
+    if not identificador:
+        return None
+
+    cpf_numeros = ''.join(filter(str.isdigit, identificador))
+    filtro = Q(username__iexact=identificador) | Q(email__iexact=identificador)
+    if cpf_numeros:
+        cpf_formatado = (
+            f"{cpf_numeros[:3]}.{cpf_numeros[3:6]}.{cpf_numeros[6:9]}-{cpf_numeros[9:]}"
+            if len(cpf_numeros) == 11 else cpf_numeros
+        )
+        filtro |= Q(cpf=identificador) | Q(cpf=cpf_numeros) | Q(cpf=cpf_formatado)
+
+    return Usuario.objects.filter(filtro, is_active=True).first()
+
+
+def _chave_otp_recuperacao(user_id):
+    return f"qiro:reset_otp:{user_id}"
+
+
+def _url_login_por_origem(origem):
+    return '/equipe/login/' if origem == 'equipe' else '/cliente/login/'
+
+
+def _validar_e_atualizar_nova_senha(user, nova_senha, confirmar_senha):
+    """Valida política mínima de senha, atualiza no banco e limpa OTP em cache."""
+    if not nova_senha or len(nova_senha) < 6:
+        return 'A nova senha deve ter no mínimo 6 caracteres.'
+    if nova_senha != confirmar_senha:
+        return 'As senhas digitadas não conferem.'
+
+    user.set_password(nova_senha)
+    user.save(update_fields=['password'])
+    cache.delete(_chave_otp_recuperacao(user.pk))
+    return None
+
+
+def recuperar_senha(request):
+    """
+    Solicitação de recuperação de senha via CPF ou E-mail.
+    Gera link com token oficial do Django + código OTP de 6 dígitos (15 min)
+    e envia pelos canais configurados (E-mail e Webhook n8n/WhatsApp).
+    """
+    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip()
+    url_login = _url_login_por_origem(origem)
+    enviado = False
+
+    if request.method == 'POST':
+        identificador = request.POST.get('identificador', '').strip()
+        if not identificador:
+            messages.error(request, 'Informe seu CPF, e-mail ou nome de usuário.')
+            return render(request, 'cliente/recuperar_senha.html', {
+                'origem': origem,
+                'url_login': url_login,
+                'enviado': False,
+            })
+
+        usuario = _buscar_usuario_por_identificador(identificador)
+        if usuario:
+            uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
+            token = default_token_generator.make_token(usuario)
+            caminho_reset = reverse('redefinir_senha_token', kwargs={'uidb64': uidb64, 'token': token})
+            if origem == 'equipe':
+                caminho_reset = f"{caminho_reset}?origem=equipe"
+            link_redefinicao = request.build_absolute_uri(caminho_reset)
+
+            codigo_otp = f"{secrets.randbelow(1000000):06d}"
+            ttl = int(getattr(settings, 'PASSWORD_RESET_TIMEOUT', 900))
+            cache.set(
+                _chave_otp_recuperacao(usuario.pk),
+                {'codigo': codigo_otp, 'tentativas': 0},
+                timeout=ttl,
+            )
+
+            if usuario.email:
+                corpo = (
+                    f"Olá, {usuario.first_name or usuario.username}!\n\n"
+                    f"Recebemos uma solicitação para redefinir sua senha no QIRO.\n"
+                    f"Código de verificação: {codigo_otp} (válido por 15 minutos)\n"
+                    f"Ou acesse o link abaixo para criar sua nova senha:\n{link_redefinicao}\n\n"
+                    f"Se você não solicitou essa alteração, ignore esta mensagem."
+                )
+                send_mail(
+                    subject='QIRO — Recuperação de Senha',
+                    message=corpo,
+                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@qiro.testedev.online'),
+                    recipient_list=[usuario.email],
+                    fail_silently=True,
+                )
+
+            disparar_webhook_recuperacao_senha(
+                usuario,
+                link_redefinicao=link_redefinicao,
+                codigo_otp=codigo_otp,
+                expira_minutos=max(1, ttl // 60),
+            )
+
+        enviado = True
+
+    return render(request, 'cliente/recuperar_senha.html', {
+        'origem': origem,
+        'url_login': url_login,
+        'enviado': enviado,
+    })
+
+
+def redefinir_senha_token(request, uidb64, token):
+    """
+    Redefinição de senha via link com token criptográfico enviado por e-mail/WhatsApp.
+    """
+    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip()
+    url_login = _url_login_por_origem(origem)
+
+    usuario = None
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        usuario = Usuario.objects.filter(pk=uid, is_active=True).first()
+    except (TypeError, ValueError, OverflowError):
+        usuario = None
+
+    token_valido = bool(usuario and default_token_generator.check_token(usuario, token))
+
+    if request.method == 'POST' and token_valido:
+        nova_senha = request.POST.get('nova_senha', '')
+        confirmar_senha = request.POST.get('confirmar_senha', '')
+        erro = _validar_e_atualizar_nova_senha(usuario, nova_senha, confirmar_senha)
+        if erro:
+            messages.error(request, erro)
+        else:
+            messages.success(request, 'Senha redefinida com sucesso! Já pode acessar sua conta.')
+            return redirect(url_login)
+
+    return render(request, 'cliente/redefinir_senha.html', {
+        'modo': 'token',
+        'token_valido': token_valido,
+        'origem': origem,
+        'url_login': url_login,
+    })
+
+
+def redefinir_senha_codigo(request):
+    """
+    Redefinição de senha usando o código OTP de 6 dígitos enviado por WhatsApp/e-mail.
+    """
+    origem = (request.GET.get('origem') or request.POST.get('origem') or 'cliente').strip()
+    url_login = _url_login_por_origem(origem)
+
+    if request.method == 'POST':
+        identificador = request.POST.get('identificador', '').strip()
+        codigo = request.POST.get('codigo', '').strip()
+        nova_senha = request.POST.get('nova_senha', '')
+        confirmar_senha = request.POST.get('confirmar_senha', '')
+
+        usuario = _buscar_usuario_por_identificador(identificador)
+        registro = cache.get(_chave_otp_recuperacao(usuario.pk)) if usuario else None
+
+        if not usuario or not registro:
+            messages.error(request, 'Código inválido ou expirado. Solicite uma nova recuperação.')
+            return render(request, 'cliente/redefinir_senha.html', {
+                'modo': 'codigo',
+                'token_valido': True,
+                'origem': origem,
+                'url_login': url_login,
+                'identificador': identificador,
+            })
+
+        if not secrets.compare_digest(str(registro.get('codigo', '')), codigo):
+            tentativas = int(registro.get('tentativas', 0)) + 1
+            if tentativas >= 5:
+                cache.delete(_chave_otp_recuperacao(usuario.pk))
+                messages.error(request, 'Muitas tentativas incorretas. Solicite um novo código.')
+            else:
+                cache.set(
+                    _chave_otp_recuperacao(usuario.pk),
+                    {'codigo': registro.get('codigo'), 'tentativas': tentativas},
+                    timeout=int(getattr(settings, 'PASSWORD_RESET_TIMEOUT', 900)),
+                )
+                messages.error(request, 'Código incorreto. Verifique e tente novamente.')
+
+            return render(request, 'cliente/redefinir_senha.html', {
+                'modo': 'codigo',
+                'token_valido': True,
+                'origem': origem,
+                'url_login': url_login,
+                'identificador': identificador,
+            })
+
+        erro = _validar_e_atualizar_nova_senha(usuario, nova_senha, confirmar_senha)
+        if erro:
+            messages.error(request, erro)
+            return render(request, 'cliente/redefinir_senha.html', {
+                'modo': 'codigo',
+                'token_valido': True,
+                'origem': origem,
+                'url_login': url_login,
+                'identificador': identificador,
+            })
+
+        messages.success(request, 'Senha redefinida com sucesso! Já pode acessar sua conta.')
+        return redirect(url_login)
+
+    return render(request, 'cliente/redefinir_senha.html', {
+        'modo': 'codigo',
+        'token_valido': True,
+        'origem': origem,
+        'url_login': url_login,
+    })
 
 
 def cliente_cadastro(request):

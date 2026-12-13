@@ -236,3 +236,81 @@ class ClienteFluxoTestCase(TestCase):
                 storage.url('perfis/vaqueiro.jpg'),
                 'https://s3.testedev.online/qiro-media/perfis/vaqueiro.jpg',
             )
+
+    def test_recuperar_senha_telas_login_e_redefinicao_token_e_codigo(self):
+        """Verifica links nas telas de login e o fluxo completo de recuperação via token e via código OTP."""
+        from django.core import mail
+        from django.core.cache import cache
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        usuario_teste = Usuario.objects.create_user(
+            username='vaqueiro_recuperacao',
+            email='vaqueiro_rec@qiro.com.br',
+            cpf='11122233344',
+            telefone='(81) 98888-0000',
+            password='senha123',
+            papel=Usuario.Papel.COMPETIDOR,
+        )
+
+        # 1. Telas de login exibem a opção de recuperar senha
+        res_cli = self.client.get('/cliente/login/')
+        self.assertEqual(res_cli.status_code, 200)
+        self.assertContains(res_cli, 'Esqueci minha senha')
+        self.assertContains(res_cli, '/cliente/recuperar-senha/')
+
+        res_eq = self.client.get('/equipe/login/')
+        self.assertEqual(res_eq.status_code, 200)
+        self.assertContains(res_eq, 'Esqueci minha senha')
+
+        # 2. Solicitação de recuperação por CPF dispara e-mail e grava OTP em cache
+        res_rec = self.client.post('/cliente/recuperar-senha/', data={
+            'identificador': '111.222.333-44'
+        })
+        self.assertEqual(res_rec.status_code, 200)
+        self.assertContains(res_rec, 'Solicitação registrada!')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('QIRO — Recuperação de Senha', mail.outbox[0].subject)
+
+        otp_data = cache.get(f"qiro:reset_otp:{usuario_teste.pk}")
+        self.assertIsNotNone(otp_data)
+        codigo = otp_data['codigo']
+
+        # 3. Redefinição via código OTP inválido não altera senha
+        res_cod_err = self.client.post('/cliente/recuperar-senha/codigo/', data={
+            'identificador': '11122233344',
+            'codigo': '000000' if codigo != '000000' else '999999',
+            'nova_senha': 'nova_senha_errada',
+            'confirmar_senha': 'nova_senha_errada',
+        })
+        self.assertEqual(res_cod_err.status_code, 200)
+        usuario_teste.refresh_from_db()
+        self.assertTrue(usuario_teste.check_password('senha123'))
+
+        # 4. Redefinição via código OTP correto atualiza senha e redireciona para login
+        res_cod_ok = self.client.post('/cliente/recuperar-senha/codigo/', data={
+            'identificador': '11122233344',
+            'codigo': codigo,
+            'nova_senha': 'nova_senha_segura',
+            'confirmar_senha': 'nova_senha_segura',
+        })
+        self.assertEqual(res_cod_ok.status_code, 302)
+        usuario_teste.refresh_from_db()
+        self.assertTrue(usuario_teste.check_password('nova_senha_segura'))
+        self.assertIsNone(cache.get(f"qiro:reset_otp:{usuario_teste.pk}"))
+
+        # 5. Redefinição via link com token criptográfico oficial
+        uidb64 = urlsafe_base64_encode(force_bytes(usuario_teste.pk))
+        token = default_token_generator.make_token(usuario_teste)
+        res_tok = self.client.post(f'/cliente/redefinir-senha/{uidb64}/{token}/', data={
+            'nova_senha': 'senha_via_link_123',
+            'confirmar_senha': 'senha_via_link_123',
+        })
+        self.assertEqual(res_tok.status_code, 302)
+        usuario_teste.refresh_from_db()
+        self.assertTrue(usuario_teste.check_password('senha_via_link_123'))
+
+        # Token já usado não pode ser reutilizado
+        res_tok_reuso = self.client.get(f'/cliente/redefinir-senha/{uidb64}/{token}/')
+        self.assertContains(res_tok_reuso, 'inválido ou já expirou')

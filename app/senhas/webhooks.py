@@ -132,3 +132,50 @@ def disparar_webhook_n8n(senha, evento_tipo='INSCRICAO_CONFIRMADA', assincrono=T
         return True
     else:
         return _enviar_post_http(url, payload)
+
+
+def disparar_webhook_recuperacao_senha(
+    usuario,
+    link_redefinicao,
+    codigo_otp,
+    expira_minutos=15,
+    assincrono=True,
+):
+    """
+    Envia ao n8n os dados de recuperação de senha para disparo via WhatsApp ou outro canal.
+    """
+    if not getattr(settings, 'N8N_WEBHOOK_ATIVO', True):
+        return None
+
+    url = getattr(settings, 'N8N_WEBHOOK_URL', '')
+    if not url:
+        return None
+
+    payload = {
+        'evento_tipo': 'RECUPERACAO_SENHA',
+        'sistema': 'QIRO — Gestão de Vaquejada',
+        'versao': '2.0',
+        'recuperacao': {
+            'codigo_verificacao': codigo_otp,
+            'link_redefinicao': link_redefinicao,
+            'expira_em_minutos': expira_minutos,
+        },
+        'usuario': {
+            'id': str(usuario.id),
+            'nome': usuario.get_full_name() or usuario.first_name or usuario.username,
+            'cpf': usuario.cpf or '',
+            'email': usuario.email or '',
+            'telefone_whatsapp': getattr(usuario, 'telefone', '') or '',
+            'papel': usuario.papel,
+        },
+    }
+
+    if assincrono:
+        thread = threading.Thread(
+            target=_enviar_post_http,
+            args=(url, payload),
+            daemon=True,
+        )
+        thread.start()
+        return True
+    return _enviar_post_http(url, payload)
