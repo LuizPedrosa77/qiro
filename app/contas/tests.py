@@ -170,3 +170,69 @@ class ClienteFluxoTestCase(TestCase):
         # Garante que os botões de atalho de desenvolvedor NÃO estão no telão público
         self.assertNotContains(res_telao, '🤠 Vaqueiro')
         self.assertNotContains(res_telao, 'Rodízio Atual')
+
+    def test_infra_locks_redis_e_status(self):
+        """Verifica locks de senha no cache/Redis e diagnóstico de infraestrutura."""
+        from app.infra import adquirir_lock_senha, liberar_lock_senha, verificar_status_infra
+        from django.core.management import call_command
+        from io import StringIO
+
+        cat_id = self.categoria.id
+        # Primeiro usuário adquire lock da senha 15
+        self.assertTrue(adquirir_lock_senha(cat_id, 15, 'user_1', ttl_segundos=60))
+        # Mesmo usuário pode renovar
+        self.assertTrue(adquirir_lock_senha(cat_id, 15, 'user_1', ttl_segundos=60))
+        # Outro usuário é bloqueado
+        self.assertFalse(adquirir_lock_senha(cat_id, 15, 'user_2', ttl_segundos=60))
+        # Outro usuário não pode liberar o lock alheio
+        self.assertFalse(liberar_lock_senha(cat_id, 15, 'user_2'))
+        # Dono original libera e user_2 consegue adquirir
+        self.assertTrue(liberar_lock_senha(cat_id, 15, 'user_1'))
+        self.assertTrue(adquirir_lock_senha(cat_id, 15, 'user_2', ttl_segundos=60))
+        liberar_lock_senha(cat_id, 15, 'user_2')
+
+        status = verificar_status_infra()
+        self.assertTrue(status['postgres']['ok'])
+        self.assertIn('redis', status)
+        self.assertIn('minio', status)
+
+        out = StringIO()
+        call_command('inicializar_infra', '--nao-falhar', stdout=out)
+        self.assertIn('[POSTGRES] OK', out.getvalue())
+
+    def test_minio_garantir_bucket_e_url_publica(self):
+        """Verifica criação de bucket MinIO com política pública e geração de URL S3 HTTPS."""
+        from unittest.mock import MagicMock, patch
+        from botocore.exceptions import ClientError
+        from storages.backends.s3 import S3Storage
+        from app.infra import garantir_bucket_minio
+
+        fake_client = MagicMock()
+        fake_client.head_bucket.side_effect = ClientError(
+            {'Error': {'Code': '404', 'Message': 'Not Found'}},
+            'HeadBucket',
+        )
+
+        with patch('app.infra.obter_cliente_minio', return_value=fake_client):
+            res = garantir_bucket_minio(aplicar_politica_publica=True)
+
+        self.assertTrue(res['criado'])
+        self.assertEqual(res['bucket'], 'qiro-media')
+        fake_client.create_bucket.assert_called_once_with(Bucket='qiro-media')
+        fake_client.put_bucket_policy.assert_called_once()
+
+        with self.settings(
+            AWS_ACCESS_KEY_ID='hubnexusai',
+            AWS_SECRET_ACCESS_KEY='hub123nexusai',
+            AWS_STORAGE_BUCKET_NAME='qiro-media',
+            AWS_S3_ENDPOINT_URL='http://minio:9000',
+            AWS_S3_CUSTOM_DOMAIN='s3.testedev.online/qiro-media',
+            AWS_S3_URL_PROTOCOL='https:',
+            AWS_QUERYSTRING_AUTH=False,
+            AWS_S3_ADDRESSING_STYLE='path',
+        ):
+            storage = S3Storage()
+            self.assertEqual(
+                storage.url('perfis/vaqueiro.jpg'),
+                'https://s3.testedev.online/qiro-media/perfis/vaqueiro.jpg',
+            )

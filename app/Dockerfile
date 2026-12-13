@@ -21,5 +21,5 @@ COPY . /app/
 # Porta de execução
 EXPOSE 8000
 
-# Coleta estáticos e inicia Gunicorn apontando para app.wsgi:application
-CMD ["sh", "-c", "python manage.py collectstatic --noinput && gunicorn --bind 0.0.0.0:8000 --workers 3 app.wsgi:application"]
+# Coleta estáticos, inicializa infra (MinIO/Redis) e inicia Gunicorn apontando para app.wsgi:application
+CMD ["sh", "-c", "python manage.py collectstatic --noinput && python manage.py inicializar_infra --nao-falhar && gunicorn --bind 0.0.0.0:8000 --workers 3 app.wsgi:application"]
