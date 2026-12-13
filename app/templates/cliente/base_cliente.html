@@ -389,7 +389,6 @@
             <div class="client-profile">
                 <small>Competidor Autenticado</small>
                 <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
-                <small class="mt-1" style="opacity: 0.75;">CPF {{ request.user.cpf|default:"não informado" }}</small>
             </div>
 
             {% include "cliente/_menu.html" %}
