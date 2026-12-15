@@ -3,7 +3,8 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-&4e3ludd03h16pca&6zr87#9_cm@)r-v)qhr#u*i0ir^^t9iby')
+SECRET_KEY = os.getenv(
+    'SECRET_KEY', 'django-insecure-&4e3ludd03h16pca&6zr87#9_cm@)r-v)qhr#u*i0ir^^t9iby')
 
 DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
 
@@ -110,13 +111,15 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-USE_MINIO = os.getenv('USE_MINIO', 'False').lower() in ('true', '1', 'yes', 't')
+USE_MINIO = os.getenv('USE_MINIO', 'False').lower() in (
+    'true', '1', 'yes', 't')
 MINIO_ENDPOINT_URL = os.getenv('MINIO_ENDPOINT_URL', 'http://minio:9000')
 MINIO_PUBLIC_DOMAIN = os.getenv('MINIO_PUBLIC_DOMAIN', 's3.testedev.online')
 MINIO_ACCESS_KEY = os.getenv('MINIO_ACCESS_KEY', 'hubnexusai')
 MINIO_SECRET_KEY = os.getenv('MINIO_SECRET_KEY', 'hub123nexusai')
 MINIO_BUCKET_NAME = os.getenv('MINIO_BUCKET_NAME', 'qiro-media')
-MINIO_USE_SSL = os.getenv('MINIO_USE_SSL', 'False').lower() in ('true', '1', 'yes', 't')
+MINIO_USE_SSL = os.getenv('MINIO_USE_SSL', 'False').lower() in (
+    'true', '1', 'yes', 't')
 MINIO_PUBLIC_PROTOCOL = f"{os.getenv('MINIO_PUBLIC_PROTOCOL', 'https').rstrip(':')}:"
 
 if USE_MINIO:
@@ -159,7 +162,8 @@ STORAGES = {
 # ═══════════════════════════════════════════════════════════════
 # REDIS (CACHE, SESSÕES RÁPIDAS & LOCKS ANTI-DUPLICIDADE)
 # ═══════════════════════════════════════════════════════════════
-REDIS_ENABLED = os.getenv('REDIS_ENABLED', 'False').lower() in ('true', '1', 'yes', 't')
+REDIS_ENABLED = os.getenv('REDIS_ENABLED', 'False').lower() in (
+    'true', '1', 'yes', 't')
 REDIS_HOST = os.getenv('REDIS_HOST', 'redis')
 REDIS_PORT = os.getenv('REDIS_PORT', '6379')
 REDIS_DB = os.getenv('REDIS_DB', '3')
@@ -194,8 +198,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ═══════════════════════════════════════════════════════════════
 # E-MAIL & RECUPERAÇÃO DE SENHA
 # ═══════════════════════════════════════════════════════════════
-EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', '').strip()
-EMAIL_HOST = os.getenv('EMAIL_HOST', '').strip()
+EMAIL_BACKEND = os.getenv(
+    'EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend').strip()
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
 if not EMAIL_BACKEND and EMAIL_HOST:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 elif not EMAIL_BACKEND:
@@ -204,23 +209,29 @@ elif not EMAIL_BACKEND:
 
 if EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
     EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
-    EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
-    EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-    EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes', 't')
-    EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 'yes', 't')
+    EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'suporteqiro@gmail.com')
+    EMAIL_HOST_PASSWORD = os.getenv(
+        'EMAIL_HOST_PASSWORD', 'hcpqoxgdlksdqzot')
+    EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in (
+        'true', '1', 'yes', 't')
+    EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() in (
+        'true', '1', 'yes', 't')
     EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '15'))
 
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'QIRO Vaquejada <noreply@qiro.testedev.online>')
+DEFAULT_FROM_EMAIL = os.getenv(
+    'DEFAULT_FROM_EMAIL', 'QIRO <suporteqiro@gmail.com>')
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', '900'))
 PUBLIC_APP_URL = os.getenv('PUBLIC_APP_URL', '').rstrip('/')
 PASSWORD_RESET_RATE_LIMIT = int(os.getenv('PASSWORD_RESET_RATE_LIMIT', '3'))
-PASSWORD_RESET_RATE_WINDOW = int(os.getenv('PASSWORD_RESET_RATE_WINDOW', '900'))
+PASSWORD_RESET_RATE_WINDOW = int(
+    os.getenv('PASSWORD_RESET_RATE_WINDOW', '900'))
 
 # ═══════════════════════════════════════════════════════════════
 # INTEGRAÇÃO N8N & WEBHOOKS DE VAQUEJADA
 # ═══════════════════════════════════════════════════════════════
 N8N_WEBHOOK_URL = os.environ.get(
-    'N8N_WEBHOOK_URL', 
+    'N8N_WEBHOOK_URL',
     'http://localhost:5678/webhook/nova-inscricao-qiro'
 )
-N8N_WEBHOOK_ATIVO = os.environ.get('N8N_WEBHOOK_ATIVO', 'True').lower() in ('true', '1', 'yes')
+N8N_WEBHOOK_ATIVO = os.environ.get(
+    'N8N_WEBHOOK_ATIVO', 'True').lower() in ('true', '1', 'yes')
