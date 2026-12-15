@@ -176,6 +176,34 @@ def _validar_e_atualizar_nova_senha(user, nova_senha, confirmar_senha):
     return None
 
 
+def _enviar_email_recuperacao(usuario, corpo):
+    """Envia o e-mail e diferencia entrega aceita de falha de configuração."""
+    backend = getattr(settings, 'EMAIL_BACKEND', '')
+    if backend == 'django.core.mail.backends.console.EmailBackend':
+        logger.warning(
+            'Recuperação de senha para %s está usando o backend console; '
+            'nenhum e-mail externo será entregue. Configure EMAIL_BACKEND/SMTP.',
+            usuario.email,
+        )
+
+    try:
+        enviados = send_mail(
+            subject='QIRO — Recuperação de Senha',
+            message=corpo,
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@qiro.testedev.online'),
+            recipient_list=[usuario.email],
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception('Falha ao enviar recuperação por e-mail para %s', usuario.email)
+        return False
+
+    if enviados != 1:
+        logger.error('Backend de e-mail não aceitou a recuperação para %s (resultado=%s)', usuario.email, enviados)
+        return False
+    return True
+
+
 def recuperar_senha(request):
     """
     Solicitação de recuperação de senha via CPF ou E-mail.
@@ -243,16 +271,7 @@ def recuperar_senha(request):
                     f"Ou acesse o link abaixo para criar sua nova senha:\n{link_redefinicao}\n\n"
                     f"Se você não solicitou essa alteração, ignore esta mensagem."
                 )
-                try:
-                    send_mail(
-                        subject='QIRO — Recuperação de Senha',
-                        message=corpo,
-                        from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@qiro.testedev.online'),
-                        recipient_list=[usuario.email],
-                        fail_silently=False,
-                    )
-                except Exception:
-                    logger.exception('Falha ao enviar recuperação por e-mail')
+                _enviar_email_recuperacao(usuario, corpo)
 
             disparar_webhook_recuperacao_senha(
                 usuario,

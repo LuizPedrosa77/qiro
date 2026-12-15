@@ -26,6 +26,17 @@ services:
       - "REDIS_PORT=6379"
       - "REDIS_DB=3"
       - "REDIS_PASSWORD="
+      # E-mail de recuperação de senha (defina estes valores no .env do servidor)
+      - "EMAIL_BACKEND=${EMAIL_BACKEND:-}"
+      - "EMAIL_HOST=${EMAIL_HOST:-}"
+      - "EMAIL_PORT=${EMAIL_PORT:-587}"
+      - "EMAIL_HOST_USER=${EMAIL_HOST_USER:-}"
+      - "EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD:-}"
+      - "EMAIL_USE_TLS=${EMAIL_USE_TLS:-True}"
+      - "EMAIL_USE_SSL=${EMAIL_USE_SSL:-False}"
+      - "EMAIL_TIMEOUT=${EMAIL_TIMEOUT:-15}"
+      - "DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL:-noreply@qiro.testedev.online}"
+      - "PUBLIC_APP_URL=${PUBLIC_APP_URL:-https://qiro.testedev.online}"
     networks:
       - traefik_public
       - digital_network
