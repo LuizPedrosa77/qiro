@@ -402,3 +402,62 @@ class ClienteFluxoTestCase(TestCase):
         self.assertTrue(bool(u2.foto_perfil.name))
         self.assertTrue(u2.foto_perfil.name.endswith('.jpg'))
         u2.foto_perfil.delete(save=True)
+
+    def test_ti_criar_todos_tipos_conta_e_isolamento_admin(self):
+        """Verifica criação dos 6 tipos de conta pela área de TI e isolamento do ADM comum."""
+        ti_user = Usuario.objects.create_superuser(
+            username='ti_master',
+            email='ti_master@qiro.com.br',
+            password='senha_ti_master',
+            papel=Usuario.Papel.ADMIN,
+        )
+        self.client.login(username='ti_master', password='senha_ti_master')
+
+        # 1. TI vê os cards técnicos no Hub
+        res_hub_ti = self.client.get('/equipe/hub/')
+        self.assertEqual(res_hub_ti.status_code, 200)
+        self.assertContains(res_hub_ti, 'Criar & Gerenciar Contas')
+        self.assertContains(res_hub_ti, 'Gestão de Usuários')
+        self.assertContains(res_hub_ti, 'Webhooks & Automações')
+
+        # 2. Cria todos os 6 tipos de conta
+        contas_esperadas = [
+            ('TI', 'novo_ti', Usuario.Papel.ADMIN, True, True),
+            ('ADMIN', 'novo_admin', Usuario.Papel.ADMIN, False, False),
+            ('COORDENADOR', 'novo_coord', Usuario.Papel.COORDENADOR, False, False),
+            ('JUIZ', 'novo_juiz', Usuario.Papel.JUIZ, False, False),
+            ('LOCUTOR', 'novo_locutor', Usuario.Papel.LOCUTOR, False, False),
+            ('COMPETIDOR', 'novo_vaqueiro', Usuario.Papel.COMPETIDOR, False, False),
+        ]
+
+        for tipo, uname, papel_esp, staff_esp, super_esp in contas_esperadas:
+            res = self.client.post('/equipe/ti/contas/', data={
+                'tipo_conta': tipo,
+                'username': uname,
+                'first_name': f'Nome {tipo}',
+                'email': f'{uname}@qiro.com.br',
+                'senha': 'senha_criada_123',
+                'confirmar_senha': 'senha_criada_123',
+            })
+            self.assertEqual(res.status_code, 302)
+            u = Usuario.objects.get(username=uname)
+            self.assertEqual(u.papel, papel_esp)
+            self.assertEqual(u.is_staff, staff_esp)
+            self.assertEqual(u.is_superuser, super_esp)
+            self.assertTrue(u.is_active)
+            self.assertTrue(u.check_password('senha_criada_123'))
+
+        # 3. Administrador comum (sócio) NÃO vê ferramentas de TI e é bloqueado nas rotas técnicas
+        self.client.logout()
+        self.client.login(username='novo_admin', password='senha_criada_123')
+        res_hub_adm = self.client.get('/equipe/hub/')
+        self.assertEqual(res_hub_adm.status_code, 200)
+        self.assertContains(res_hub_adm, 'Cadastrar Nova Vaquejada')
+        self.assertNotContains(res_hub_adm, 'Criar & Gerenciar Contas')
+        self.assertNotContains(res_hub_adm, 'Gestão de Usuários')
+        self.assertNotContains(res_hub_adm, 'Webhooks & Automações')
+
+        res_ti_negado = self.client.get('/equipe/ti/contas/')
+        self.assertEqual(res_ti_negado.status_code, 302)
+        res_wh_negado = self.client.get('/senhas/integracoes/webhook/')
+        self.assertEqual(res_wh_negado.status_code, 302)

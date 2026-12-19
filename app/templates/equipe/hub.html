@@ -182,7 +182,23 @@
                 </a>
             </div>
 
-            {% if usuario.is_staff %}
+            {% if usuario.is_staff and usuario.is_superuser %}
+            <div class="col">
+                <a href="/equipe/ti/contas/" class="hub-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="hub-card-icon bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">
+                            <i class="bi bi-person-plus-fill"></i>
+                        </div>
+                        <span class="badge bg-danger text-white text-uppercase fw-bold" style="font-size: 0.65rem;">Exclusivo TI</span>
+                    </div>
+                    <h5 class="fw-bold text-white mb-1">Criar & Gerenciar Contas</h5>
+                    <p class="text-secondary small mb-3">
+                        Crie novas contas de TI, Administrador, Coordenador, Juiz, Locutor ou Vaqueiro com permissões isoladas.
+                    </p>
+                    <div class="btn-hub-action bg-danger text-white">Gerenciar Contas</div>
+                </a>
+            </div>
+
             <div class="col">
                 <a href="/admin/contas/usuario/" class="hub-card">
                     <div class="d-flex justify-content-between align-items-start">
@@ -280,13 +296,14 @@
                 </a>
             </div>
 
+            {% if usuario.is_staff and usuario.is_superuser %}
             <div class="col">
                 <a href="/senhas/integracoes/webhook/" class="hub-card">
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="hub-card-icon bg-info bg-opacity-10 text-info border border-info border-opacity-25">
                             <i class="bi bi-diagram-3-fill"></i>
                         </div>
-                        <span class="badge bg-warning text-black fw-bold" style="font-size: 0.65rem;">Automação & n8n</span>
+                        <span class="badge bg-warning text-black fw-bold" style="font-size: 0.65rem;">Exclusivo TI · n8n</span>
                     </div>
                     <h5 class="fw-bold text-white mb-1">Webhooks & Automações</h5>
                     <p class="text-secondary small mb-3">
@@ -295,6 +312,7 @@
                     <div class="btn-hub-action bg-info text-black">Ver Guia & Testar Conexão</div>
                 </a>
             </div>
+            {% endif %}
 
             <div class="col">
                 <a href="/senhas/dashboard/" class="hub-card">

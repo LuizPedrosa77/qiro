@@ -610,6 +610,185 @@ def equipe_hub(request):
     })
 
 
+TIPOS_CONTA_TI = [
+    {
+        'codigo': 'TI',
+        'nome': 'Conta de TI',
+        'descricao': 'Acesso total técnico (Staff + Superusuário), gestão de contas e webhooks.',
+        'papel': Usuario.Papel.ADMIN,
+        'is_staff': True,
+        'is_superuser': True,
+        'badge_class': 'bg-danger text-white',
+    },
+    {
+        'codigo': 'ADMIN',
+        'nome': 'Conta Administrador',
+        'descricao': 'Acesso completo aos módulos de gestão do evento, sem ferramentas técnicas de TI.',
+        'papel': Usuario.Papel.ADMIN,
+        'is_staff': False,
+        'is_superuser': False,
+        'badge_class': 'bg-warning text-black',
+    },
+    {
+        'codigo': 'COORDENADOR',
+        'nome': 'Conta Coordenador',
+        'descricao': 'Acesso ao painel do coordenador, dashboard e acompanhamento do evento.',
+        'papel': Usuario.Papel.COORDENADOR,
+        'is_staff': False,
+        'is_superuser': False,
+        'badge_class': 'bg-success text-white',
+    },
+    {
+        'codigo': 'JUIZ',
+        'nome': 'Conta Juiz(es)',
+        'descricao': 'Acesso à Mesa de Julgamento oficial da pista.',
+        'papel': Usuario.Papel.JUIZ,
+        'is_staff': False,
+        'is_superuser': False,
+        'badge_class': 'bg-primary text-white',
+    },
+    {
+        'codigo': 'LOCUTOR',
+        'nome': 'Conta Locutor(es)',
+        'descricao': 'Acesso à Cabine Oficial de Locução e chamada da boiada.',
+        'papel': Usuario.Papel.LOCUTOR,
+        'is_staff': False,
+        'is_superuser': False,
+        'badge_class': 'bg-info text-black',
+    },
+    {
+        'codigo': 'COMPETIDOR',
+        'nome': 'Conta Vaqueiro(s)',
+        'descricao': 'Acesso à Área do Vaqueiro (Secretaria online, compra de senhas e perfil).',
+        'papel': Usuario.Papel.COMPETIDOR,
+        'is_staff': False,
+        'is_superuser': False,
+        'badge_class': 'bg-secondary text-white',
+    },
+]
+
+_MAPA_TIPOS_CONTA_TI = {item['codigo']: item for item in TIPOS_CONTA_TI}
+
+
+def _usuario_eh_ti(user):
+    return bool(user.is_authenticated and user.is_active and user.is_staff and user.is_superuser)
+
+
+@login_required(login_url='/equipe/login/')
+def ti_gerenciar_contas(request):
+    """
+    Painel exclusivo da conta de TI para criar novas contas e designar seu tipo:
+    TI, Administrador, Coordenador, Juiz, Locutor ou Vaqueiro.
+    """
+    if not _usuario_eh_ti(request.user):
+        messages.error(request, 'Acesso restrito exclusivamente à conta de TI.')
+        return redirect('/equipe/hub/')
+
+    dados_form = {}
+    if request.method == 'POST':
+        dados_form = request.POST
+        tipo_codigo = request.POST.get('tipo_conta', '').strip().upper()
+        username = request.POST.get('username', '').strip()
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        email = request.POST.get('email', '').strip().lower()
+        cpf = request.POST.get('cpf', '').strip()
+        cpf_clean = ''.join(filter(str.isdigit, cpf)) or None
+        telefone = request.POST.get('telefone', '').strip()
+        apelido_locucao = request.POST.get('apelido_locucao', '').strip()
+        cidade = request.POST.get('cidade', '').strip()
+        estado = request.POST.get('estado', '').strip().upper()[:2]
+        senha = request.POST.get('senha', '')
+        confirmar_senha = request.POST.get('confirmar_senha', '')
+
+        config_tipo = _MAPA_TIPOS_CONTA_TI.get(tipo_codigo)
+        erro = None
+
+        if not config_tipo:
+            erro = 'Selecione um tipo de conta válido.'
+        elif not username or not first_name:
+            erro = 'Informe o usuário de login e o primeiro nome.'
+        elif Usuario.objects.filter(username__iexact=username).exists():
+            erro = f'O usuário "{username}" já está em uso.'
+        elif email and Usuario.objects.filter(email__iexact=email).exists():
+            erro = f'O e-mail "{email}" já está cadastrado.'
+        elif cpf_clean and Usuario.objects.filter(Q(cpf=cpf) | Q(cpf=cpf_clean)).exists():
+            erro = 'Este CPF já está cadastrado em outra conta.'
+        elif len(senha) < 6:
+            erro = 'A senha deve ter no mínimo 6 caracteres.'
+        elif senha != confirmar_senha:
+            erro = 'As senhas digitadas não conferem.'
+
+        if erro:
+            messages.error(request, erro)
+        else:
+            novo_usuario = Usuario.objects.create(
+                username=username,
+                first_name=first_name,
+                last_name=last_name,
+                email=email,
+                cpf=cpf_clean,
+                telefone=telefone,
+                apelido_locucao=apelido_locucao,
+                cidade=cidade,
+                estado=estado,
+                papel=config_tipo['papel'],
+                is_active=True,
+                is_staff=config_tipo['is_staff'],
+                is_superuser=config_tipo['is_superuser'],
+            )
+            novo_usuario.set_password(senha)
+            novo_usuario.save()
+
+            AuditoriaLog.objects.create(
+                usuario=request.user,
+                acao=AuditoriaLog.TipoAcao.CRIACAO,
+                entidade='Usuario',
+                registro_id=str(novo_usuario.pk),
+                ip_origem=request.META.get('REMOTE_ADDR'),
+                dados_novos={
+                    'username': novo_usuario.username,
+                    'tipo_conta': tipo_codigo,
+                    'papel': novo_usuario.papel,
+                    'is_staff': novo_usuario.is_staff,
+                    'is_superuser': novo_usuario.is_superuser,
+                },
+                observacao=f'Conta "{config_tipo["nome"]}" criada pela área de TI: {novo_usuario.username}.',
+            )
+            messages.success(
+                request,
+                f'{config_tipo["nome"]} criada com sucesso para "{novo_usuario.get_full_name() or novo_usuario.username}" (login: {novo_usuario.username}).'
+            )
+            return redirect('ti_gerenciar_contas')
+
+    filtro_tipo = request.GET.get('tipo', '').strip().upper()
+    usuarios_qs = Usuario.objects.all().order_by('-criado_em')
+    if filtro_tipo == 'TI':
+        usuarios_qs = usuarios_qs.filter(is_staff=True, is_superuser=True)
+    elif filtro_tipo == 'ADMIN':
+        usuarios_qs = usuarios_qs.filter(papel=Usuario.Papel.ADMIN, is_superuser=False)
+    elif filtro_tipo in ('COORDENADOR', 'JUIZ', 'LOCUTOR', 'COMPETIDOR'):
+        usuarios_qs = usuarios_qs.filter(papel=filtro_tipo)
+
+    resumo_contas = {
+        'TI': Usuario.objects.filter(is_staff=True, is_superuser=True).count(),
+        'ADMIN': Usuario.objects.filter(papel=Usuario.Papel.ADMIN, is_superuser=False).count(),
+        'COORDENADOR': Usuario.objects.filter(papel=Usuario.Papel.COORDENADOR).count(),
+        'JUIZ': Usuario.objects.filter(papel=Usuario.Papel.JUIZ).count(),
+        'LOCUTOR': Usuario.objects.filter(papel=Usuario.Papel.LOCUTOR).count(),
+        'COMPETIDOR': Usuario.objects.filter(papel=Usuario.Papel.COMPETIDOR).count(),
+    }
+
+    return render(request, 'equipe/ti_contas.html', {
+        'usuario': request.user,
+        'tipos_conta': TIPOS_CONTA_TI,
+        'usuarios_lista': usuarios_qs[:50],
+        'filtro_tipo': filtro_tipo,
+        'resumo_contas': resumo_contas,
+        'dados': dados_form,
+    })
+
+
 @login_required(login_url='/cliente/login/')
 def cliente_secretaria(request):
     """Visão geral do vaqueiro (conteúdo limpo para nova construção)."""

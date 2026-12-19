@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QIRO — Central de Contas (Exclusivo TI)</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/static/css/qiro-design.css">
+
+    <style>
+        :root {
+            --qiro-bg: #0D1612;
+            --qiro-dark-header: #080E0B;
+            --qiro-card-bg: #14241B;
+            --qiro-card-inner: #192D22;
+            --qiro-border: #233C2D;
+            --qiro-yellow: #EAB308;
+            --qiro-text-main: #F3F4F6;
+            --qiro-text-muted: #9CA3AF;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--qiro-bg);
+            color: var(--qiro-text-main);
+            min-height: 100vh;
+        }
+
+        .topbar-ti {
+            background-color: var(--qiro-dark-header);
+            border-bottom: 2px solid var(--qiro-border);
+            padding: 0.9rem 1.5rem;
+        }
+
+        .card-ti {
+            background-color: var(--qiro-card-bg);
+            border: 1px solid var(--qiro-border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+        }
+
+        .form-control, .form-select {
+            background-color: #09120D;
+            border: 1px solid var(--qiro-border);
+            color: #FFFFFF;
+            border-radius: 0.65rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: #09120D;
+            border-color: var(--qiro-yellow);
+            color: #FFFFFF;
+            box-shadow: 0 0 0 0.2rem rgba(234, 179, 8, 0.2);
+        }
+
+        .tipo-pill {
+            display: block;
+            text-decoration: none;
+            background-color: var(--qiro-card-inner);
+            border: 1px solid var(--qiro-border);
+            border-radius: 0.85rem;
+            padding: 0.85rem 1rem;
+            color: var(--qiro-text-main);
+            transition: all 0.18s ease;
+        }
+        .tipo-pill:hover, .tipo-pill.active {
+            border-color: var(--qiro-yellow);
+            transform: translateY(-2px);
+        }
+
+        .table-ti {
+            color: var(--qiro-text-main);
+            --bs-table-bg: transparent;
+            --bs-table-hover-bg: rgba(234, 179, 8, 0.05);
+            --bs-table-border-color: rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar-ti sticky-top">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <a href="/equipe/hub/" class="btn btn-sm btn-outline-secondary text-white d-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-left"></i> Voltar ao Hub
+                </a>
+                <div class="vr bg-secondary opacity-50 d-none d-sm-block"></div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fs-4 fw-black text-warning">QIRO</span>
+                    <span class="badge bg-danger text-white small">EXCLUSIVO TI</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/admin/contas/usuario/" class="btn btn-sm btn-outline-danger fw-bold d-none d-md-inline-flex align-items-center gap-1">
+                    <i class="bi bi-shield-lock-fill"></i> Django Admin
+                </a>
+                <span class="small text-secondary d-none d-sm-inline ms-2">
+                    <strong class="text-white">{{ usuario.get_full_name|default:usuario.username }}</strong>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-fluid px-3 px-md-4 py-4">
+
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Cabeçalho -->
+        <div class="mb-4">
+            <h2 class="fw-black text-white mb-1 d-flex align-items-center gap-2">
+                <i class="bi bi-person-plus-fill text-danger"></i> Criação & Gestão de Contas (TI)
+            </h2>
+            <p class="text-secondary small mb-0">
+                Área privada de TI para criar contas novas com o nível exato de acesso sem expor recursos técnicos ao perfil Administrador.
+            </p>
+        </div>
+
+        <!-- Resumo por Tipo (filtros rápidos) -->
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-2 mb-4">
+            <div class="col">
+                <a href="/equipe/ti/contas/?tipo=TI" class="tipo-pill {% if filtro_tipo == 'TI' %}active{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-danger">TI</span>
+                        <strong class="fs-5 text-white">{{ resumo_contas.TI }}</strong>
+                    </div>
+                    <small class="text-secondary d-block mt-1">Staff + Superuser</small>
+                </a>
+            </div>
+            <div class="col">
+                <a href="/equipe/ti/contas/?tipo=ADMIN" class="tipo-pill {% if filtro_tipo == 'ADMIN' %}active{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-warning text-black">Admin</span>
+                        <strong class="fs-5 text-white">{{ resumo_contas.ADMIN }}</strong>
+                    </div>
+                    <small class="text-secondary d-block mt-1">Sem acesso TI</small>
+                </a>
+            </div>
+            <div class="col">
+                <a href="/equipe/ti/contas/?tipo=COORDENADOR" class="tipo-pill {% if filtro_tipo == 'COORDENADOR' %}active{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-success">Coordenador</span>
+                        <strong class="fs-5 text-white">{{ resumo_contas.COORDENADOR }}</strong>
+                    </div>
+                    <small class="text-secondary d-block mt-1">Relatórios/Evento</small>
+                </a>
+            </div>
+            <div class="col">
+                <a href="/equipe/ti/contas/?tipo=JUIZ" class="tipo-pill {% if filtro_tipo == 'JUIZ' %}active{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-primary">Juiz(es)</span>
+                        <strong class="fs-5 text-white">{{ resumo_contas.JUIZ }}</strong>
+                    </div>
+                    <small class="text-secondary d-block mt-1">Mesa de julgamento</small>
+                </a>
+            </div>
+            <div class="col">
+                <a href="/equipe/ti/contas/?tipo=LOCUTOR" class="tipo-pill {% if filtro_tipo == 'LOCUTOR' %}active{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-info text-black">Locutor(es)</span>
+                        <strong class="fs-5 text-white">{{ resumo_contas.LOCUTOR }}</strong>
+                    </div>
+                    <small class="text-secondary d-block mt-1">Cabine de locução</small>
+                </a>
+            </div>
+            <div class="col">
+                <a href="/equipe/ti/contas/?tipo=COMPETIDOR" class="tipo-pill {% if filtro_tipo == 'COMPETIDOR' %}active{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-secondary">Vaqueiro(s)</span>
+                        <strong class="fs-5 text-white">{{ resumo_contas.COMPETIDOR }}</strong>
+                    </div>
+                    <small class="text-secondary d-block mt-1">Área do cliente</small>
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- FORMULÁRIO DE CRIAÇÃO -->
+            <div class="col-lg-5">
+                <div class="card-ti h-100">
+                    <h5 class="fw-bold text-white mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-person-badge-fill text-warning"></i> Criar Nova Conta
+                    </h5>
+
+                    <form method="POST" action="/equipe/ti/contas/">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-warning">Tipo de Conta *</label>
+                            <select name="tipo_conta" id="selectTipoConta" class="form-select" required>
+                                <option value="">Selecione o perfil de acesso...</option>
+                                {% for t in tipos_conta %}
+                                <option value="{{ t.codigo }}" data-desc="{{ t.descricao }}" {% if dados.tipo_conta == t.codigo %}selected{% endif %}>
+                                    {{ t.nome }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div id="descTipoConta" class="small text-secondary mt-1"></div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-secondary">Usuário (Login) *</label>
+                                <input type="text" name="username" class="form-control" placeholder="ex: joao.juiz" value="{{ dados.username|default:'' }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-secondary">Apelido de Locução</label>
+                                <input type="text" name="apelido_locucao" class="form-control" placeholder="Opcional" value="{{ dados.apelido_locucao|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-secondary">Primeiro Nome *</label>
+                                <input type="text" name="first_name" class="form-control" placeholder="Ex: João" value="{{ dados.first_name|default:'' }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-secondary">Sobrenome</label>
+                                <input type="text" name="last_name" class="form-control" placeholder="Ex: Silva" value="{{ dados.last_name|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-7">
+                                <label class="form-label small fw-bold text-secondary">E-mail</label>
+                                <input type="email" name="email" class="form-control" placeholder="email@dominio.com" value="{{ dados.email|default:'' }}">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold text-secondary">CPF</label>
+                                <input type="text" name="cpf" class="form-control" placeholder="000.000.000-00" value="{{ dados.cpf|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold text-secondary">WhatsApp / Telefone</label>
+                                <input type="text" name="telefone" class="form-control" placeholder="(81) 99999-9999" value="{{ dados.telefone|default:'' }}">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold text-secondary">Cidade</label>
+                                <input type="text" name="cidade" class="form-control" placeholder="Caruaru" value="{{ dados.cidade|default:'' }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold text-secondary">UF</label>
+                                <input type="text" name="estado" maxlength="2" class="form-control text-uppercase text-center" placeholder="PE" value="{{ dados.estado|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-secondary">Senha Inicial *</label>
+                                <input type="password" name="senha" minlength="6" class="form-control" placeholder="Mínimo 6 caracteres" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-secondary">Confirmar Senha *</label>
+                                <input type="password" name="confirmar_senha" minlength="6" class="form-control" placeholder="Repita a senha" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-warning text-black fw-black w-100 py-2.5">
+                            <i class="bi bi-check-circle-fill me-2"></i> Criar Conta Agora
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- LISTAGEM RECENTE DE CONTAS -->
+            <div class="col-lg-7">
+                <div class="card-ti h-100">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h5 class="fw-bold text-white mb-0">
+                            <i class="bi bi-people-fill text-warning me-2"></i>
+                            Contas {% if filtro_tipo %}({{ filtro_tipo }}){% else %}Recentes{% endif %}
+                        </h5>
+                        {% if filtro_tipo %}
+                        <a href="/equipe/ti/contas/" class="btn btn-sm btn-outline-secondary text-white">Ver todas</a>
+                        {% endif %}
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-ti table-hover align-middle small mb-0">
+                            <thead>
+                                <tr class="text-secondary text-uppercase" style="font-size: 0.72rem;">
+                                    <th>Usuário / Nome</th>
+                                    <th>Contato</th>
+                                    <th>Tipo</th>
+                                    <th class="text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in usuarios_lista %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-white">{{ u.get_full_name|default:u.username }}</div>
+                                        <div class="text-secondary" style="font-size: 0.75rem;">@{{ u.username }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="text-light">{{ u.email|default:"—" }}</div>
+                                        <div class="text-secondary" style="font-size: 0.72rem;">{{ u.telefone|default:"" }}</div>
+                                    </td>
+                                    <td>
+                                        {% if u.is_staff and u.is_superuser %}
+                                            <span class="badge bg-danger">TI</span>
+                                        {% elif u.papel == 'ADMIN' %}
+                                            <span class="badge bg-warning text-black">Administrador</span>
+                                        {% elif u.papel == 'COORDENADOR' %}
+                                            <span class="badge bg-success">Coordenador</span>
+                                        {% elif u.papel == 'JUIZ' %}
+                                            <span class="badge bg-primary">Juiz</span>
+                                        {% elif u.papel == 'LOCUTOR' %}
+                                            <span class="badge bg-info text-black">Locutor</span>
+                                        {% elif u.papel == 'COMPETIDOR' %}
+                                            <span class="badge bg-secondary">Vaqueiro</span>
+                                        {% else %}
+                                            <span class="badge bg-dark border border-secondary">{{ u.get_papel_display }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if u.is_active %}
+                                            <span class="badge bg-success-subtle text-success border border-success">Ativo</span>
+                                        {% else %}
+                                            <span class="badge bg-danger-subtle text-danger border border-danger">Inativo</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-secondary py-4">Nenhuma conta encontrada para este filtro.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function() {
+            var select = document.getElementById('selectTipoConta');
+            var desc = document.getElementById('descTipoConta');
+            function atualizarDesc() {
+                var opt = select.options[select.selectedIndex];
+                desc.textContent = (opt && opt.dataset && opt.dataset.desc) ? opt.dataset.desc : '';
+            }
+            select.addEventListener('change', atualizarDesc);
+            atualizarDesc();
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

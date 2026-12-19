@@ -16,4 +16,5 @@ urlpatterns = [
     path('cliente/comprar/', views.cliente_comprar, name='cliente_comprar'),
     path('equipe/login/', views.equipe_login, name='equipe_login'),
     path('equipe/hub/', views.equipe_hub, name='equipe_hub'),
+    path('equipe/ti/contas/', views.ti_gerenciar_contas, name='ti_gerenciar_contas'),
 ]

@@ -500,8 +500,8 @@ def webhook_central(request):
     Exibe guia passo a passo, modelo de payload JSON, templates prontos para WhatsApp e disparador de teste.
     """
     user = request.user
-    if not (user.is_superuser or user.papel in [Usuario.Papel.ADMIN, Usuario.Papel.ORGANIZADOR]):
-        messages.error(request, 'Acesso restrito ao Administrador Geral.')
+    if not (user.is_active and user.is_staff and user.is_superuser):
+        messages.error(request, 'Acesso restrito exclusivamente à conta de TI.')
         return redirect('/equipe/hub/')
 
     from django.conf import settings

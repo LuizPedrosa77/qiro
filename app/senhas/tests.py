@@ -240,13 +240,26 @@ class SenhasInscricaoTestCase(TestCase):
         self.assertEqual(SenhaInscricao.objects.filter(evento=self.evento).count(), 0)
 
     def test_central_webhooks_guia_n8n(self):
-        """Verifica se a central de webhooks carrega o passo a passo e o payload de exemplo para o ADM."""
-        admin_user = Usuario.objects.create_user(
-            username='admin_central_webhook',
+        """Verifica que apenas conta de TI acessa a central de webhooks e ADM comum é bloqueado."""
+        admin_socio = Usuario.objects.create_user(
+            username='admin_socio_sem_ti',
             password='testpassword',
-            papel=Usuario.Papel.ADMIN
+            papel=Usuario.Papel.ADMIN,
+            is_staff=False,
+            is_superuser=False,
         )
-        self.client.login(username='admin_central_webhook', password='testpassword')
+        self.client.login(username='admin_socio_sem_ti', password='testpassword')
+        res_bloqueado = self.client.get('/senhas/integracoes/webhook/')
+        self.assertEqual(res_bloqueado.status_code, 302)
+        self.client.logout()
+
+        ti_user = Usuario.objects.create_superuser(
+            username='ti_central_webhook',
+            email='ti_wh@qiro.com.br',
+            password='testpassword',
+            papel=Usuario.Papel.ADMIN,
+        )
+        self.client.login(username='ti_central_webhook', password='testpassword')
         res = self.client.get('/senhas/integracoes/webhook/')
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'Central de Integrações & Webhook')
