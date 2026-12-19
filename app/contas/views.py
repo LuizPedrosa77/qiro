@@ -10,7 +10,7 @@ from django.core.mail import send_mail
 from django.contrib.sessions.models import Session
 from django.core.exceptions import ValidationError
 from django.contrib.auth.hashers import make_password, check_password
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -546,28 +546,8 @@ def equipe_hub(request):
 
 @login_required(login_url='/cliente/login/')
 def cliente_secretaria(request):
-    """Visão geral do vaqueiro (a rota legada /secretaria/ permanece compatível)."""
-    cpf_numeros = ''.join(filter(str.isdigit, request.user.cpf or ''))
-    senhas_usuario = SenhaInscricao.objects.filter(
-        Q(vaqueiro_puxador=request.user) |
-        Q(vaqueiro_puxador__cpf=request.user.cpf) |
-        Q(vaqueiro_puxador__cpf=cpf_numeros)
-    ).select_related('evento', 'evento__parque', 'categoria').order_by('-criado_em')
-    pagamentos = Transacao.objects.filter(usuario=request.user).select_related('senha', 'senha__evento')
-    hoje = timezone.localdate()
-    proxima = senhas_usuario.filter(
-        evento__data_inicio__gte=hoje,
-        status__in=[SenhaInscricao.StatusSenha.PAGA, SenhaInscricao.StatusSenha.RESERVADA]
-    ).order_by('evento__data_inicio').first()
-
-    return render(request, 'cliente/visao_geral.html', {
-        'senhas_recentes': senhas_usuario[:4],
-        'total_senhas': senhas_usuario.count(),
-        'pagamentos_pendentes': pagamentos.filter(status=Transacao.StatusPagamento.PENDENTE).count(),
-        'proxima_senha': proxima,
-        'total_investido': pagamentos.filter(status=Transacao.StatusPagamento.PAGO).aggregate(total=Sum('valor_total'))['total'] or 0,
-        'pagamento_pendente': pagamentos.filter(status=Transacao.StatusPagamento.PENDENTE).order_by('-criado_em').first(),
-    })
+    """Visão geral do vaqueiro (conteúdo limpo para nova construção)."""
+    return render(request, 'cliente/visao_geral.html')
 
 
 @login_required(login_url='/cliente/login/')

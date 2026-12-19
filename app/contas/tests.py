@@ -115,11 +115,12 @@ class ClienteFluxoTestCase(TestCase):
 
         self.client.login(username='renan@teste.com', password='senha123')
 
-        # Secretaria
+        # Secretaria (Visão geral zerada)
         res_sec = self.client.get('/cliente/secretaria/')
         self.assertEqual(res_sec.status_code, 200)
-        self.assertContains(res_sec, 'Secretaria do Vaqueiro')
-        self.assertContains(res_sec, 'Comprar Mais Senhas')
+        self.assertNotContains(res_sec, 'Minhas últimas senhas')
+        self.assertNotContains(res_sec, 'Comprar Mais Senhas')
+        self.assertNotContains(res_sec, 'Total investido')
 
         # Compra de Senha
         res_compra = self.client.post('/cliente/comprar/', {
