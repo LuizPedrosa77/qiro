@@ -1,7 +1,14 @@
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Carrega o .env local sem substituir variáveis já fornecidas pelo Docker/Stack.
+# Em produção, o arquivo pode não existir: nesse caso, o ambiente do container
+# continua sendo a fonte oficial das configurações.
+load_dotenv(BASE_DIR.parent / '.env', override=False)
 
 SECRET_KEY = os.getenv(
     'SECRET_KEY', 'django-insecure-&4e3ludd03h16pca&6zr87#9_cm@)r-v)qhr#u*i0ir^^t9iby')
