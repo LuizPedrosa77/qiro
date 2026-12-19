@@ -198,9 +198,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # ═══════════════════════════════════════════════════════════════
 # E-MAIL & RECUPERAÇÃO DE SENHA
 # ═══════════════════════════════════════════════════════════════
-EMAIL_BACKEND = os.getenv(
-    'EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend').strip()
-EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
+EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', '').strip()
+EMAIL_HOST = os.getenv('EMAIL_HOST', '').strip()
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 if not EMAIL_BACKEND and EMAIL_HOST:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 elif not EMAIL_BACKEND:
@@ -209,17 +210,16 @@ elif not EMAIL_BACKEND:
 
 if EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
     EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
-    EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'suporteqiro@gmail.com')
-    EMAIL_HOST_PASSWORD = os.getenv(
-        'EMAIL_HOST_PASSWORD', 'hcpqoxgdlksdqzot')
     EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in (
         'true', '1', 'yes', 't')
     EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False').lower() in (
         'true', '1', 'yes', 't')
     EMAIL_TIMEOUT = int(os.getenv('EMAIL_TIMEOUT', '15'))
 
-DEFAULT_FROM_EMAIL = os.getenv(
-    'DEFAULT_FROM_EMAIL', 'QIRO <suporteqiro@gmail.com>')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', '').strip() or (
+    f'QIRO <{EMAIL_HOST_USER}>' if EMAIL_HOST_USER
+    else 'QIRO Vaquejada <noreply@qiro.testedev.online>'
+)
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', '900'))
 PUBLIC_APP_URL = os.getenv('PUBLIC_APP_URL', '').rstrip('/')
 PASSWORD_RESET_RATE_LIMIT = int(os.getenv('PASSWORD_RESET_RATE_LIMIT', '3'))
