@@ -115,12 +115,17 @@ class ClienteFluxoTestCase(TestCase):
 
         self.client.login(username='renan@teste.com', password='senha123')
 
-        # Secretaria (Visão geral zerada)
+        # Secretaria (Visão geral com as 6 opções e modais)
         res_sec = self.client.get('/cliente/secretaria/')
         self.assertEqual(res_sec.status_code, 200)
-        self.assertNotContains(res_sec, 'Minhas últimas senhas')
-        self.assertNotContains(res_sec, 'Comprar Mais Senhas')
-        self.assertNotContains(res_sec, 'Total investido')
+        self.assertContains(res_sec, 'Resultado de BOI de TV')
+        self.assertContains(res_sec, 'Senhas pendentes para correr')
+        self.assertContains(res_sec, 'Senhas batidas')
+        self.assertContains(res_sec, 'Rodízio atual')
+        self.assertContains(res_sec, 'Horário de disputas')
+        self.assertContains(res_sec, 'Estoque de premiação')
+        self.assertContains(res_sec, 'modalResultadoBoiTv')
+        self.assertContains(res_sec, 'modalEstoquePremiacao')
 
         # Compra de Senha
         res_compra = self.client.post('/cliente/comprar/', {
