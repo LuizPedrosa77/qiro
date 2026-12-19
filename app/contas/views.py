@@ -6,6 +6,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib import messages
 from django.conf import settings
 from django.core.cache import cache
+from django.core.files.base import ContentFile
 from django.core.mail import send_mail
 from django.contrib.sessions.models import Session
 from django.core.exceptions import ValidationError
@@ -15,11 +16,14 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from datetime import datetime
+from io import BytesIO
+import base64
 import hashlib
 import logging
 import secrets
 import uuid
 from django.utils import timezone
+from PIL import Image, ImageOps
 
 from contas.models import Usuario
 from eventos.models import Evento
@@ -404,6 +408,61 @@ def redefinir_senha_codigo(request):
     })
 
 
+def _processar_foto_perfil(request):
+    """
+    Lê a foto enviada por upload (FILES['foto_perfil']) ou capturada pela câmera
+    em base64 (POST['foto_camera_data']), valida com Pillow, normaliza orientação
+    EXIF, redimensiona para no máximo 600x600 e converte em JPEG leve.
+
+    Retorna (ContentFile | None, erro | None).
+    """
+    max_bytes = 10 * 1024 * 1024  # 10 MB de entrada bruta
+    raw_bytes = None
+
+    arquivo = request.FILES.get('foto_perfil')
+    foto_camera_data = request.POST.get('foto_camera_data', '').strip()
+
+    if foto_camera_data:
+        try:
+            if ',' in foto_camera_data:
+                _, b64_payload = foto_camera_data.split(',', 1)
+            else:
+                b64_payload = foto_camera_data
+            raw_bytes = base64.b64decode(b64_payload, validate=True)
+        except Exception:
+            return None, 'A foto capturada pela câmera é inválida. Tente novamente.'
+    elif arquivo:
+        if arquivo.size > max_bytes:
+            return None, 'A imagem deve ter no máximo 10 MB.'
+        raw_bytes = arquivo.read()
+
+    if raw_bytes is None:
+        return None, None
+
+    if len(raw_bytes) > max_bytes:
+        return None, 'A imagem deve ter no máximo 10 MB.'
+
+    try:
+        img = Image.open(BytesIO(raw_bytes))
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ('RGBA', 'LA', 'P'):
+            fundo = Image.new('RGB', img.size, (255, 255, 255))
+            if img.mode == 'P':
+                img = img.convert('RGBA')
+            fundo.paste(img, mask=img.split()[-1] if img.mode in ('RGBA', 'LA') else None)
+            img = fundo
+        elif img.mode != 'RGB':
+            img = img.convert('RGB')
+
+        img.thumbnail((600, 600), Image.Resampling.LANCZOS)
+        buffer = BytesIO()
+        img.save(buffer, format='JPEG', quality=85, optimize=True)
+        buffer.seek(0)
+        return ContentFile(buffer.read(), name=f"{uuid.uuid4().hex}.jpg"), None
+    except Exception:
+        return None, 'Formato de imagem inválido. Envie uma foto JPG, PNG ou WEBP.'
+
+
 def cliente_cadastro(request):
     """
     Cadastro completo do Vaqueiro / Cliente.
@@ -456,6 +515,11 @@ def cliente_cadastro(request):
             except ValueError:
                 pass
 
+        foto_arquivo, erro_foto = _processar_foto_perfil(request)
+        if erro_foto:
+            messages.error(request, erro_foto)
+            return render(request, 'cliente/cadastro.html', {'dados': request.POST})
+
         username = cpf_clean if cpf_clean else f"user_{email.split('@')[0]}"
 
         # Criação do usuário
@@ -476,6 +540,8 @@ def cliente_cadastro(request):
             papel=Usuario.Papel.COMPETIDOR
         )
         user.set_password(senha)
+        if foto_arquivo:
+            user.foto_perfil.save(foto_arquivo.name, foto_arquivo, save=False)
         user.save()
 
         # Autentica e loga automaticamente
@@ -602,6 +668,11 @@ def cliente_perfil(request):
         if email and Usuario.objects.exclude(pk=user.pk).filter(email=email).exists():
             messages.error(request, 'Este e-mail já está sendo usado por outra conta.')
         else:
+            foto_arquivo, erro_foto = _processar_foto_perfil(request)
+            if erro_foto:
+                messages.error(request, erro_foto)
+                return render(request, 'cliente/perfil.html', {'estados': ['AL', 'BA', 'CE', 'PE', 'PB', 'PI', 'RN', 'SE']})
+
             user.first_name = request.POST.get('nome', '').strip()
             user.last_name = request.POST.get('sobrenome', '').strip()
             user.email = email
@@ -612,6 +683,14 @@ def cliente_perfil(request):
             user.numero = request.POST.get('numero', '').strip()
             user.bairro = request.POST.get('bairro', '').strip()
             user.cep = request.POST.get('cep', '').strip()
+            if request.POST.get('remover_foto') == '1' and not foto_arquivo:
+                if user.foto_perfil:
+                    user.foto_perfil.delete(save=False)
+                user.foto_perfil = None
+            elif foto_arquivo:
+                if user.foto_perfil:
+                    user.foto_perfil.delete(save=False)
+                user.foto_perfil.save(foto_arquivo.name, foto_arquivo, save=False)
             user.save()
             messages.success(request, 'Seus dados foram atualizados.')
             return redirect('cliente_perfil')

@@ -386,9 +386,18 @@
                 </span>
             </a>
 
-            <div class="client-profile">
-                <small>Competidor Autenticado</small>
-                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+            <div class="client-profile d-flex align-items-center gap-3">
+                {% if request.user.foto_perfil %}
+                    <img src="{{ request.user.foto_perfil.url }}" alt="Avatar" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--primary-accent);flex-shrink:0;">
+                {% else %}
+                    <span style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg-card);border:1px solid var(--border-soft);color:var(--primary-accent);font-weight:800;flex-shrink:0;">
+                        {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                    </span>
+                {% endif %}
+                <div class="overflow-hidden">
+                    <small>Competidor Autenticado</small>
+                    <strong class="d-block text-truncate">{{ request.user.get_full_name|default:request.user.username }}</strong>
+                </div>
             </div>
 
             {% include "cliente/_menu.html" %}
@@ -423,9 +432,18 @@
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
         <div class="offcanvas-body">
-            <div class="client-profile mb-3">
-                <small>Competidor</small>
-                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+            <div class="client-profile d-flex align-items-center gap-3 mb-3">
+                {% if request.user.foto_perfil %}
+                    <img src="{{ request.user.foto_perfil.url }}" alt="Avatar" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--primary-accent);flex-shrink:0;">
+                {% else %}
+                    <span style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--bg-card);border:1px solid var(--border-soft);color:var(--primary-accent);font-weight:800;flex-shrink:0;">
+                        {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+                    </span>
+                {% endif %}
+                <div class="overflow-hidden">
+                    <small>Competidor</small>
+                    <strong class="d-block text-truncate">{{ request.user.get_full_name|default:request.user.username }}</strong>
+                </div>
             </div>
             {% include "cliente/_menu.html" %}
         </div>

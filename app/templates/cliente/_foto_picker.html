@@ -1,0 +1,318 @@
+<style>
+    .qiro-foto-box {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 1rem;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    html[data-theme="light"] .qiro-foto-box {
+        background: var(--bg-card-raised, #F4EEE5);
+        border-color: var(--border-soft, #DDD2C4);
+    }
+
+    .qiro-foto-preview {
+        width: 88px;
+        height: 88px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid #FACC15;
+        background: rgba(0, 0, 0, 0.25);
+        display: grid;
+        place-items: center;
+        color: #9CA3AF;
+        font-size: 2.2rem;
+    }
+
+    html[data-theme="light"] .qiro-foto-preview {
+        border-color: #70441F;
+        background: #E8DEC8;
+        color: #70441F;
+    }
+
+    .qiro-foto-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .qiro-camera-stage {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background: #000;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .qiro-camera-stage video,
+    .qiro-camera-stage canvas {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .qiro-camera-stage video.mirror {
+        transform: scaleX(-1);
+    }
+</style>
+
+<div class="qiro-foto-box mb-3">
+    <div class="qiro-foto-preview" id="qiroFotoPreview">
+        {% if foto_atual_url %}
+            <img src="{{ foto_atual_url }}" alt="Foto de perfil">
+        {% else %}
+            <i class="bi bi-person-fill"></i>
+        {% endif %}
+    </div>
+
+    <div class="flex-grow-1">
+        <div class="fw-bold small mb-1">Foto de Perfil <span class="text-secondary fw-normal">(opcional)</span></div>
+        <div class="text-secondary mb-2" style="font-size: 0.78rem;">
+            Envie uma imagem do seu dispositivo ou tire uma foto na hora pela câmera.
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-warning text-black fw-bold" id="btnAbrirCamera">
+                <i class="bi bi-camera-fill me-1"></i> Tirar foto agora
+            </button>
+            <label class="btn btn-sm btn-outline-secondary fw-semibold mb-0" style="cursor: pointer;">
+                <i class="bi bi-upload me-1"></i> Enviar arquivo
+                <input type="file" name="foto_perfil" id="inputFotoUpload" accept="image/jpeg,image/png,image/webp" class="d-none">
+            </label>
+            <button type="button" class="btn btn-sm btn-outline-danger fw-semibold {% if not foto_atual_url %}d-none{% endif %}" id="btnRemoverFoto">
+                <i class="bi bi-trash3 me-1"></i> Remover
+            </button>
+        </div>
+
+        <!-- Fallback nativo para celular caso getUserMedia não esteja disponível -->
+        <input type="file" id="inputFotoCameraNativa" accept="image/*" capture="user" class="d-none">
+        <input type="hidden" name="foto_camera_data" id="inputFotoCameraData" value="">
+        <input type="hidden" name="remover_foto" id="inputRemoverFoto" value="0">
+        <div id="qiroFotoStatus" class="small text-secondary mt-1"></div>
+    </div>
+</div>
+
+<!-- Modal da Câmera -->
+<div class="modal fade" id="modalCameraFoto" tabindex="-1" aria-labelledby="modalCameraFotoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white border border-secondary rounded-4">
+            <div class="modal-header border-secondary border-opacity-25">
+                <h5 class="modal-title fw-bold" id="modalCameraFotoLabel">
+                    <i class="bi bi-camera-fill text-warning me-2"></i> Capturar Foto
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="qiro-camera-stage mb-3">
+                    <video id="qiroCameraVideo" autoplay playsinline muted class="mirror"></video>
+                    <canvas id="qiroCameraCanvas" class="d-none"></canvas>
+                </div>
+                <div id="qiroCameraErro" class="alert alert-warning small py-2 d-none mb-0"></div>
+            </div>
+            <div class="modal-footer border-secondary border-opacity-25 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-warning btn-sm d-none" id="btnRefazerFoto">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Tirar outra
+                    </button>
+                    <button type="button" class="btn btn-warning text-black fw-bold btn-sm" id="btnCapturarFoto">
+                        <i class="bi bi-record-circle me-1"></i> Capturar
+                    </button>
+                    <button type="button" class="btn btn-success fw-bold btn-sm d-none" id="btnUsarFoto">
+                        <i class="bi bi-check-lg me-1"></i> Usar esta foto
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var preview = document.getElementById('qiroFotoPreview');
+    var inputUpload = document.getElementById('inputFotoUpload');
+    var inputCameraNativa = document.getElementById('inputFotoCameraNativa');
+    var inputCameraData = document.getElementById('inputFotoCameraData');
+    var inputRemoverFoto = document.getElementById('inputRemoverFoto');
+    var btnAbrirCamera = document.getElementById('btnAbrirCamera');
+    var btnRemoverFoto = document.getElementById('btnRemoverFoto');
+    var statusEl = document.getElementById('qiroFotoStatus');
+
+    var modalEl = document.getElementById('modalCameraFoto');
+    var video = document.getElementById('qiroCameraVideo');
+    var canvas = document.getElementById('qiroCameraCanvas');
+    var cameraErro = document.getElementById('qiroCameraErro');
+    var btnCapturar = document.getElementById('btnCapturarFoto');
+    var btnRefazer = document.getElementById('btnRefazerFoto');
+    var btnUsar = document.getElementById('btnUsarFoto');
+
+    var streamAtual = null;
+    var ultimaFotoDataUrl = '';
+    var modalInstance = null;
+
+    function mostrarPreview(src, mensagem) {
+        preview.innerHTML = '<img src="' + src + '" alt="Prévia da foto">';
+        btnRemoverFoto.classList.remove('d-none');
+        inputRemoverFoto.value = '0';
+        if (statusEl) statusEl.textContent = mensagem || '';
+    }
+
+    function limparPreview() {
+        preview.innerHTML = '<i class="bi bi-person-fill"></i>';
+        inputUpload.value = '';
+        inputCameraNativa.value = '';
+        inputCameraData.value = '';
+        inputRemoverFoto.value = '1';
+        btnRemoverFoto.classList.add('d-none');
+        if (statusEl) statusEl.textContent = '';
+    }
+
+    function comprimirArquivoParaDataUrl(file, callback) {
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+            var img = new Image();
+            img.onload = function() {
+                var maxDim = 600;
+                var w = img.width;
+                var h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w >= h) {
+                        h = Math.round(h * (maxDim / w));
+                        w = maxDim;
+                    } else {
+                        w = Math.round(w * (maxDim / h));
+                        h = maxDim;
+                    }
+                }
+                var c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                var ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                callback(c.toDataURL('image/jpeg', 0.85));
+            };
+            img.onerror = function() {
+                if (statusEl) statusEl.textContent = 'Arquivo de imagem inválido.';
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function pararCamera() {
+        if (streamAtual) {
+            streamAtual.getTracks().forEach(function(t) { t.stop(); });
+            streamAtual = null;
+        }
+        video.srcObject = null;
+    }
+
+    function resetarEstadoModalCamera() {
+        ultimaFotoDataUrl = '';
+        video.classList.remove('d-none');
+        canvas.classList.add('d-none');
+        btnCapturar.classList.remove('d-none');
+        btnRefazer.classList.add('d-none');
+        btnUsar.classList.add('d-none');
+        cameraErro.classList.add('d-none');
+        cameraErro.textContent = '';
+    }
+
+    inputUpload.addEventListener('change', function() {
+        var file = inputUpload.files && inputUpload.files[0];
+        if (!file) return;
+        inputCameraData.value = '';
+        comprimirArquivoParaDataUrl(file, function(dataUrl) {
+            mostrarPreview(dataUrl, 'Foto carregada: ' + file.name);
+        });
+    });
+
+    inputCameraNativa.addEventListener('change', function() {
+        var file = inputCameraNativa.files && inputCameraNativa.files[0];
+        if (!file) return;
+        inputUpload.value = '';
+        comprimirArquivoParaDataUrl(file, function(dataUrl) {
+            inputCameraData.value = dataUrl;
+            mostrarPreview(dataUrl, 'Foto capturada pela câmera.');
+        });
+    });
+
+    btnRemoverFoto.addEventListener('click', limparPreview);
+
+    btnAbrirCamera.addEventListener('click', function() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.bootstrap) {
+            inputCameraNativa.click();
+            return;
+        }
+
+        resetarEstadoModalCamera();
+        modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modalInstance.show();
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+            .then(function(stream) {
+                streamAtual = stream;
+                video.srcObject = stream;
+            })
+            .catch(function() {
+                cameraErro.textContent = 'Não foi possível acessar a câmera ao vivo. Usando seleção/câmera nativa...';
+                cameraErro.classList.remove('d-none');
+                setTimeout(function() {
+                    if (modalInstance) modalInstance.hide();
+                    inputCameraNativa.click();
+                }, 900);
+            });
+    });
+
+    btnCapturar.addEventListener('click', function() {
+        if (!video.videoWidth || !video.videoHeight) return;
+        var maxDim = 600;
+        var w = video.videoWidth;
+        var h = video.videoHeight;
+        if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+                h = Math.round(h * (maxDim / w));
+                w = maxDim;
+            } else {
+                w = Math.round(w * (maxDim / h));
+                h = maxDim;
+            }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, w, h);
+        ultimaFotoDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+        video.classList.add('d-none');
+        canvas.classList.remove('d-none');
+        btnCapturar.classList.add('d-none');
+        btnRefazer.classList.remove('d-none');
+        btnUsar.classList.remove('d-none');
+    });
+
+    btnRefazer.addEventListener('click', function() {
+        resetarEstadoModalCamera();
+    });
+
+    btnUsar.addEventListener('click', function() {
+        if (!ultimaFotoDataUrl) return;
+        inputUpload.value = '';
+        inputCameraData.value = ultimaFotoDataUrl;
+        mostrarPreview(ultimaFotoDataUrl, 'Foto capturada pela câmera.');
+        if (modalInstance) modalInstance.hide();
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', function() {
+        pararCamera();
+    });
+})();
+</script>

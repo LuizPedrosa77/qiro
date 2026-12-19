@@ -116,8 +116,12 @@
         {% endif %}
 
         <!-- FORMULÁRIO COMPLETO -->
-        <form method="POST" action="/cliente/cadastro/">
+        <form method="POST" action="/cliente/cadastro/" enctype="multipart/form-data">
             {% csrf_token %}
+
+            <!-- FOTO DE PERFIL (CÂMERA OU UPLOAD) -->
+            <div class="section-title"><i class="bi bi-camera-fill me-1"></i> Foto de Perfil</div>
+            {% include "cliente/_foto_picker.html" with foto_atual_url="" %}
 
             <!-- DADOS PESSOAIS -->
             <div class="section-title"><i class="bi bi-person-lines-fill me-1"></i> 1. Dados Pessoais</div>
@@ -212,6 +216,7 @@
 
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- MÁSCARAS E BUSCA DE CEP -->
     <script>
         // Máscara CPF

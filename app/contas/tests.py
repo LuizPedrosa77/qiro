@@ -325,3 +325,80 @@ class ClienteFluxoTestCase(TestCase):
         # Token já usado não pode ser reutilizado
         res_tok_reuso = self.client.get(f'/cliente/redefinir-senha/{uidb64}/{token}/')
         self.assertContains(res_tok_reuso, 'inválido ou já expirou')
+
+    def test_cadastro_com_foto_upload_e_camera(self):
+        """Verifica upload de foto no cadastro, captura via câmera (base64) e exibição no perfil."""
+        import base64
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        def gerar_png_bytes():
+            buf = BytesIO()
+            Image.new('RGB', (120, 120), color=(200, 150, 50)).save(buf, format='PNG')
+            return buf.getvalue()
+
+        # 1. Tela de cadastro exibe opções de câmera e upload
+        res_get = self.client.get('/cliente/cadastro/')
+        self.assertEqual(res_get.status_code, 200)
+        self.assertContains(res_get, 'Tirar foto agora')
+        self.assertContains(res_get, 'Enviar arquivo')
+
+        # 2. Cadastro com upload de arquivo
+        img_file = SimpleUploadedFile('minha_foto.png', gerar_png_bytes(), content_type='image/png')
+        res_upload = self.client.post('/cliente/cadastro/', data={
+            'nome': 'Ana',
+            'sobrenome': 'Foto',
+            'cpf': '55566677788',
+            'data_nascimento': '1995-05-10',
+            'email': 'ana_foto@qiro.com.br',
+            'telefone': '(81) 99999-1111',
+            'cep': '55000-000',
+            'endereco': 'Rua Teste',
+            'numero': '10',
+            'bairro': 'Centro',
+            'cidade': 'Caruaru',
+            'estado': 'PE',
+            'senha': 'senha_segura_123',
+            'confirmar_senha': 'senha_segura_123',
+            'foto_perfil': img_file,
+        })
+        self.assertEqual(res_upload.status_code, 302)
+        u1 = Usuario.objects.get(email='ana_foto@qiro.com.br')
+        self.assertTrue(bool(u1.foto_perfil.name))
+        self.assertTrue(u1.foto_perfil.name.startswith('perfis/'))
+        self.assertTrue(u1.foto_perfil.name.endswith('.jpg'))
+
+        # Perfil carrega corretamente com foto e exibe avatar
+        res_perfil = self.client.get('/cliente/perfil/')
+        self.assertEqual(res_perfil.status_code, 200)
+        self.assertContains(res_perfil, u1.foto_perfil.url)
+
+        # Limpeza do arquivo de teste e logout
+        u1.foto_perfil.delete(save=True)
+        self.client.logout()
+
+        # 3. Cadastro com foto capturada pela câmera (base64 data URL)
+        b64_img = base64.b64encode(gerar_png_bytes()).decode('ascii')
+        res_cam = self.client.post('/cliente/cadastro/', data={
+            'nome': 'Bruno',
+            'sobrenome': 'Camera',
+            'cpf': '99988877766',
+            'data_nascimento': '1992-08-20',
+            'email': 'bruno_cam@qiro.com.br',
+            'telefone': '(81) 98888-2222',
+            'cep': '55000-000',
+            'endereco': 'Rua Câmera',
+            'numero': '20',
+            'bairro': 'Centro',
+            'cidade': 'Caruaru',
+            'estado': 'PE',
+            'senha': 'senha_segura_456',
+            'confirmar_senha': 'senha_segura_456',
+            'foto_camera_data': f'data:image/png;base64,{b64_img}',
+        })
+        self.assertEqual(res_cam.status_code, 302)
+        u2 = Usuario.objects.get(email='bruno_cam@qiro.com.br')
+        self.assertTrue(bool(u2.foto_perfil.name))
+        self.assertTrue(u2.foto_perfil.name.endswith('.jpg'))
+        u2.foto_perfil.delete(save=True)
