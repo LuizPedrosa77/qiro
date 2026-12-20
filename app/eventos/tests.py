@@ -245,3 +245,106 @@ class EventosETeamTestCase(TestCase):
         self.assertTrue(ev.exige_gta)
         self.assertTrue(ev.permite_casadinha)
         self.assertFalse(bool(ev.cartaz.name))
+
+    def test_categorias_completas_com_boi_tv_limite_bois_e_pontos(self):
+        """Verifica todas as 8 categorias com campos editáveis (valor_boi_tv, limite_senhas, bois e pontos)."""
+        self.client.login(username='adm.geral', password='senha_segura_adm')
+
+        # GET exibe todas as 8 categorias do sistema
+        res_get = self.client.get('/eventos/cadastrar/')
+        self.assertEqual(res_get.status_code, 200)
+        for tipo, _ in Categoria.TipoCategoria.choices:
+            self.assertContains(res_get, f'cat_ativa_{tipo}')
+            self.assertContains(res_get, f'cat_tv_{tipo}')
+            self.assertContains(res_get, f'cat_limite_{tipo}')
+            self.assertContains(res_get, f'cat_bois_{tipo}')
+            self.assertContains(res_get, f'cat_pontos_{tipo}')
+
+        # Cria evento marcando Profissional, Feminina e Derby com valores e limites customizados
+        post_data = {
+            'parque_id': str(self.parque.id),
+            'nome_evento': 'Vaquejada Todas Categorias',
+            'data_inicio': str(date.today()),
+            'data_fim': str(date.today() + timedelta(days=2)),
+            'premiacao_total': '300000',
+            'usar_categorias_completas': '1',
+            'cat_ativa_PROFISSIONAL': 'on',
+            'cat_nome_PROFISSIONAL': 'Profissional Especial',
+            'cat_valor_PROFISSIONAL': '1200.00',
+            'cat_tv_PROFISSIONAL': '150.00',
+            'cat_limite_PROFISSIONAL': '120',
+            'cat_bois_PROFISSIONAL': '3',
+            'cat_pontos_PROFISSIONAL': '30',
+            'cat_ativa_FEMININA': 'on',
+            'cat_nome_FEMININA': 'Feminina Oficial',
+            'cat_valor_FEMININA': '300.00',
+            'cat_tv_FEMININA': '80.00',
+            'cat_limite_FEMININA': '60',
+            'cat_bois_FEMININA': '2',
+            'cat_pontos_FEMININA': '20',
+            'cat_ativa_DERBY': 'on',
+            'cat_nome_DERBY': 'Derby Potro',
+            'cat_valor_DERBY': '550.00',
+            'cat_tv_DERBY': '75.00',
+            'cat_limite_DERBY': '90',
+            'cat_bois_DERBY': '2',
+            'cat_pontos_DERBY': '20',
+        }
+        res_post = self.client.post('/eventos/cadastrar/', post_data, follow=True)
+        self.assertEqual(res_post.status_code, 200)
+
+        ev = Evento.objects.get(nome='Vaquejada Todas Categorias')
+        prof = ev.categorias.get(tipo=Categoria.TipoCategoria.PROFISSIONAL)
+        self.assertEqual(prof.nome_exibicao, 'Profissional Especial')
+        self.assertEqual(float(prof.valor_senha), 1200.00)
+        self.assertEqual(float(prof.valor_boi_tv), 150.00)
+        self.assertEqual(prof.limite_senhas, 120)
+        self.assertEqual(prof.bois_classificatoria, 3)
+        self.assertEqual(prof.pontos_para_bater, 30)
+        self.assertTrue(prof.ativo)
+
+        fem = ev.categorias.get(tipo=Categoria.TipoCategoria.FEMININA)
+        self.assertEqual(float(fem.valor_boi_tv), 80.00)
+        self.assertEqual(fem.limite_senhas, 60)
+
+        # Edição: altera limite e valor_boi_tv da Profissional e desativa Derby
+        res_edit = self.client.post(f'/eventos/editar/{ev.id}/', {
+            'parque_id': str(self.parque.id),
+            'nome_evento': 'Vaquejada Todas Categorias',
+            'data_inicio': str(date.today()),
+            'data_fim': str(date.today() + timedelta(days=2)),
+            'premiacao_total': '300000',
+            'usar_categorias_completas': '1',
+            'cat_ativa_PROFISSIONAL': 'on',
+            'cat_nome_PROFISSIONAL': 'Profissional Especial',
+            'cat_valor_PROFISSIONAL': '1300.00',
+            'cat_tv_PROFISSIONAL': '200.00',
+            'cat_limite_PROFISSIONAL': '150',
+            'cat_bois_PROFISSIONAL': '4',
+            'cat_pontos_PROFISSIONAL': '40',
+            'cat_ativa_FEMININA': 'on',
+            'cat_nome_FEMININA': 'Feminina Oficial',
+            'cat_valor_FEMININA': '300.00',
+            'cat_tv_FEMININA': '80.00',
+            'cat_limite_FEMININA': '60',
+            'cat_bois_FEMININA': '2',
+            'cat_pontos_FEMININA': '20',
+            # DERBY desmarcada => ativo=False
+            'cat_nome_DERBY': 'Derby Potro',
+            'cat_valor_DERBY': '550.00',
+            'cat_tv_DERBY': '75.00',
+            'cat_limite_DERBY': '90',
+            'cat_bois_DERBY': '2',
+            'cat_pontos_DERBY': '20',
+        }, follow=True)
+        self.assertEqual(res_edit.status_code, 200)
+
+        prof.refresh_from_db()
+        self.assertEqual(float(prof.valor_senha), 1300.00)
+        self.assertEqual(float(prof.valor_boi_tv), 200.00)
+        self.assertEqual(prof.limite_senhas, 150)
+        self.assertEqual(prof.bois_classificatoria, 4)
+        self.assertEqual(prof.pontos_para_bater, 40)
+
+        derby = ev.categorias.get(tipo=Categoria.TipoCategoria.DERBY)
+        self.assertFalse(derby.ativo)

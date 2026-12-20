@@ -287,35 +287,58 @@
                 </div>
             </div>
 
-            <!-- 3. CATEGORIAS E PREÇOS -->
-            <div class="section-header">
-                <i class="bi bi-tag-fill"></i> 3. Categorias e Valores das Senhas
+            <!-- 3. CATEGORIAS, VALORES E REGRAS DE PISTA -->
+            <div class="section-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-tag-fill"></i> 3. Categorias, Valores e Regras de Pista</span>
+                <small class="text-secondary text-none fw-normal" style="text-transform: none; font-size: 0.78rem;">
+                    Marque as categorias ativas neste evento e configure valores e limites individuais
+                </small>
             </div>
 
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label small fw-bold">Aberta / Profissional (R$):</label>
-                    <input type="number" step="0.01" name="preco_aberta" class="form-control" value="{{ precos_categorias.ABERTA|default:'800' }}">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label small fw-bold">Amador (R$):</label>
-                    <input type="number" step="0.01" name="preco_amador" class="form-control" value="{{ precos_categorias.AMADOR|default:'600' }}">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label small fw-bold">Aspirante (R$):</label>
-                    <input type="number" step="0.01" name="preco_aspirante" class="form-control" value="{{ precos_categorias.ASPIRANTE|default:'450' }}">
-                </div>
+            <input type="hidden" name="usar_categorias_completas" value="1">
 
-                <div class="col-12 d-flex flex-wrap gap-4 pt-2">
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" name="incluir_master" id="incluir_master" {% if precos_categorias.incluir_master %}checked{% endif %}>
-                        <label class="form-check-label small fw-bold" for="incluir_master">Incluir Categoria Master (R$ {{ precos_categorias.MASTER|default:'400' }})</label>
-                    </div>
-                    <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" name="incluir_jovem" id="incluir_jovem" {% if precos_categorias.incluir_jovem %}checked{% endif %}>
-                        <label class="form-check-label small fw-bold" for="incluir_jovem">Incluir Categoria Jovem (R$ {{ precos_categorias.JOVEM|default:'250' }})</label>
+            <div class="vstack gap-2">
+                {% for cat in categorias_form %}
+                <div class="p-3 rounded-3 border {% if cat.ativo %}border-warning border-opacity-50{% else %}border-secondary border-opacity-25{% endif %} bg-black bg-opacity-25">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-12 col-md-3">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" name="cat_ativa_{{ cat.tipo }}" id="cat_ativa_{{ cat.tipo }}" {% if cat.ativo %}checked{% endif %}>
+                                <label class="form-check-label fw-bold text-warning" for="cat_ativa_{{ cat.tipo }}">
+                                    {{ cat.label }}
+                                </label>
+                            </div>
+                            <label class="form-label small text-secondary mb-1">Nome no Mapa</label>
+                            <input type="text" name="cat_nome_{{ cat.tipo }}" class="form-control form-control-sm" value="{{ cat.nome_exibicao }}" placeholder="{{ cat.label }}">
+                        </div>
+
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small text-secondary mb-1">Valor Senha (R$)</label>
+                            <input type="number" step="0.01" min="0" name="cat_valor_{{ cat.tipo }}" class="form-control form-control-sm text-warning fw-bold" value="{{ cat.valor_senha }}">
+                        </div>
+
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small text-secondary mb-1">Boi de TV (R$)</label>
+                            <input type="number" step="0.01" min="0" name="cat_tv_{{ cat.tipo }}" class="form-control form-control-sm" value="{{ cat.valor_boi_tv }}">
+                        </div>
+
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small text-secondary mb-1">Limite Senhas</label>
+                            <input type="number" min="1" name="cat_limite_{{ cat.tipo }}" class="form-control form-control-sm" value="{{ cat.limite_senhas }}">
+                        </div>
+
+                        <div class="col-4 col-md-1">
+                            <label class="form-label small text-secondary mb-1" title="Quantidade de bois na fase classificatória">Bois</label>
+                            <input type="number" min="1" max="10" name="cat_bois_{{ cat.tipo }}" class="form-control form-control-sm" value="{{ cat.bois_classificatoria }}">
+                        </div>
+
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small text-secondary mb-1" title="Pontos necessários para bater a senha">Pts p/ Bater</label>
+                            <input type="number" min="1" name="cat_pontos_{{ cat.tipo }}" class="form-control form-control-sm" value="{{ cat.pontos_para_bater }}">
+                        </div>
                     </div>
                 </div>
+                {% endfor %}
             </div>
 
             <!-- 4. FICHAS DE EQUIPE OFICIAL (NO REQUISITO) -->

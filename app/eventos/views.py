@@ -199,8 +199,100 @@ def _aplicar_equipes_evento(request, evento, substituir_existentes=False):
         evento.juizes.add(juiz_novo)
 
 
+def _parse_int_positivo(valor_str, padrao):
+    try:
+        val = int(str(valor_str or '').strip())
+        return val if val >= 1 else padrao
+    except (ValueError, TypeError):
+        return padrao
+
+
+_CATEGORIAS_PADRAO = [
+    (Categoria.TipoCategoria.ABERTA, 'Aberta', '800.00', '50.00', 200, 2, 20, True, 1),
+    (Categoria.TipoCategoria.AMADOR, 'Amador', '600.00', '50.00', 200, 2, 20, True, 2),
+    (Categoria.TipoCategoria.ASPIRANTE, 'Aspirante', '450.00', '50.00', 200, 2, 20, True, 3),
+    (Categoria.TipoCategoria.PROFISSIONAL, 'Profissional', '1000.00', '100.00', 200, 2, 20, False, 4),
+    (Categoria.TipoCategoria.FEMININA, 'Feminina', '350.00', '50.00', 200, 2, 20, False, 5),
+    (Categoria.TipoCategoria.MASTER, 'Master', '400.00', '50.00', 200, 2, 20, True, 6),
+    (Categoria.TipoCategoria.JOVEM, 'Jovem / Mirim', '250.00', '50.00', 200, 2, 20, True, 7),
+    (Categoria.TipoCategoria.DERBY, 'Derby / Potro', '500.00', '50.00', 200, 2, 20, False, 8),
+]
+
+
+def _montar_categorias_form(evento=None):
+    """Monta a lista das 8 categorias do sistema com os valores atuais do evento ou padrão."""
+    existentes = {c.tipo: c for c in evento.categorias.all()} if evento else {}
+    lista = []
+    for tipo, nome_padrao, val_padrao, tv_padrao, lim_padrao, bois_padrao, pts_padrao, ativa_padrao, ordem in _CATEGORIAS_PADRAO:
+        cat = existentes.get(tipo)
+        if cat:
+            lista.append({
+                'tipo': tipo,
+                'label': dict(Categoria.TipoCategoria.choices).get(tipo, nome_padrao),
+                'nome_exibicao': cat.nome_exibicao,
+                'valor_senha': f"{cat.valor_senha:.2f}",
+                'valor_boi_tv': f"{cat.valor_boi_tv:.2f}",
+                'limite_senhas': cat.limite_senhas,
+                'bois_classificatoria': cat.bois_classificatoria,
+                'pontos_para_bater': cat.pontos_para_bater,
+                'ativo': cat.ativo,
+            })
+        else:
+            lista.append({
+                'tipo': tipo,
+                'label': dict(Categoria.TipoCategoria.choices).get(tipo, nome_padrao),
+                'nome_exibicao': nome_padrao,
+                'valor_senha': val_padrao,
+                'valor_boi_tv': tv_padrao,
+                'limite_senhas': lim_padrao,
+                'bois_classificatoria': bois_padrao,
+                'pontos_para_bater': pts_padrao,
+                'ativo': False if evento else ativa_padrao,
+            })
+    return lista
+
+
 def _sincronizar_categorias_evento(request, evento):
-    """Cria ou atualiza os valores e ativação das categorias do evento."""
+    """Cria ou atualiza todas as categorias do evento com seus valores, limites e regras de pista."""
+    if request.POST.get('usar_categorias_completas') == '1':
+        for tipo, nome_padrao, val_padrao, tv_padrao, lim_padrao, bois_padrao, pts_padrao, _, ordem in _CATEGORIAS_PADRAO:
+            ativo = request.POST.get(f'cat_ativa_{tipo}') == 'on'
+            nome = request.POST.get(f'cat_nome_{tipo}', '').strip() or nome_padrao
+            valor_senha = _parse_valor_decimal(request.POST.get(f'cat_valor_{tipo}'), val_padrao)
+            valor_boi_tv = _parse_valor_decimal(request.POST.get(f'cat_tv_{tipo}'), tv_padrao)
+            limite_senhas = _parse_int_positivo(request.POST.get(f'cat_limite_{tipo}'), lim_padrao)
+            bois_classificatoria = _parse_int_positivo(request.POST.get(f'cat_bois_{tipo}'), bois_padrao)
+            pontos_para_bater = _parse_int_positivo(request.POST.get(f'cat_pontos_{tipo}'), pts_padrao)
+
+            cat = Categoria.objects.filter(evento=evento, tipo=tipo).first()
+            if cat:
+                cat.nome_exibicao = nome
+                cat.valor_senha = valor_senha
+                cat.valor_boi_tv = valor_boi_tv
+                cat.limite_senhas = limite_senhas
+                cat.bois_classificatoria = bois_classificatoria
+                cat.pontos_para_bater = pontos_para_bater
+                cat.ativo = ativo
+                cat.save(update_fields=[
+                    'nome_exibicao', 'valor_senha', 'valor_boi_tv',
+                    'limite_senhas', 'bois_classificatoria', 'pontos_para_bater', 'ativo',
+                ])
+            elif ativo:
+                Categoria.objects.create(
+                    evento=evento,
+                    tipo=tipo,
+                    nome_exibicao=nome,
+                    valor_senha=valor_senha,
+                    valor_boi_tv=valor_boi_tv,
+                    limite_senhas=limite_senhas,
+                    bois_classificatoria=bois_classificatoria,
+                    pontos_para_bater=pontos_para_bater,
+                    ordem_apresentacao=ordem,
+                    ativo=True,
+                )
+        return
+
+    # Compatibilidade com payloads legados
     categorias_base = [
         (Categoria.TipoCategoria.ABERTA, 'Aberta', _parse_valor_decimal(request.POST.get('preco_aberta'), '800'), True),
         (Categoria.TipoCategoria.AMADOR, 'Amador', _parse_valor_decimal(request.POST.get('preco_amador'), '600'), True),
@@ -322,15 +414,7 @@ def cadastrar_vaquejada(request):
         'locutores_existentes': locutores_existentes,
         'juizes_existentes': juizes_existentes,
         'eventos_existentes': eventos_existentes,
-        'precos_categorias': {
-            'ABERTA': '800',
-            'AMADOR': '600',
-            'ASPIRANTE': '450',
-            'MASTER': '400',
-            'JOVEM': '250',
-            'incluir_master': True,
-            'incluir_jovem': True,
-        },
+        'categorias_form': _montar_categorias_form(None),
         'coord_selecionados_ids': [],
         'loc_selecionados_ids': [],
         'juiz_selecionados_ids': [],
@@ -436,17 +520,6 @@ def editar_vaquejada(request, evento_id):
         messages.success(request, f'Vaquejada "{evento.nome}" atualizada com sucesso!')
         return redirect('gerenciar_eventos')
 
-    cats_por_tipo = {c.tipo: c for c in evento.categorias.all()}
-    precos_categorias = {
-        'ABERTA': f"{cats_por_tipo[Categoria.TipoCategoria.ABERTA].valor_senha:.2f}" if Categoria.TipoCategoria.ABERTA in cats_por_tipo else '800',
-        'AMADOR': f"{cats_por_tipo[Categoria.TipoCategoria.AMADOR].valor_senha:.2f}" if Categoria.TipoCategoria.AMADOR in cats_por_tipo else '600',
-        'ASPIRANTE': f"{cats_por_tipo[Categoria.TipoCategoria.ASPIRANTE].valor_senha:.2f}" if Categoria.TipoCategoria.ASPIRANTE in cats_por_tipo else '450',
-        'MASTER': f"{cats_por_tipo[Categoria.TipoCategoria.MASTER].valor_senha:.2f}" if Categoria.TipoCategoria.MASTER in cats_por_tipo else '400',
-        'JOVEM': f"{cats_por_tipo[Categoria.TipoCategoria.JOVEM].valor_senha:.2f}" if Categoria.TipoCategoria.JOVEM in cats_por_tipo else '250',
-        'incluir_master': bool(Categoria.TipoCategoria.MASTER in cats_por_tipo and cats_por_tipo[Categoria.TipoCategoria.MASTER].ativo),
-        'incluir_jovem': bool(Categoria.TipoCategoria.JOVEM in cats_por_tipo and cats_por_tipo[Categoria.TipoCategoria.JOVEM].ativo),
-    }
-
     return render(request, 'eventos/cadastrar.html', {
         'modo_edicao': True,
         'evento_editando': evento,
@@ -456,7 +529,7 @@ def editar_vaquejada(request, evento_id):
         'locutores_existentes': locutores_existentes,
         'juizes_existentes': juizes_existentes,
         'eventos_existentes': eventos_existentes,
-        'precos_categorias': precos_categorias,
+        'categorias_form': _montar_categorias_form(evento),
         'coord_selecionados_ids': list(evento.coordenadores.values_list('id', flat=True)),
         'loc_selecionados_ids': list(evento.locutores.values_list('id', flat=True)),
         'juiz_selecionados_ids': list(evento.juizes.values_list('id', flat=True)),
