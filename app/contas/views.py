@@ -789,6 +789,68 @@ def ti_gerenciar_contas(request):
     })
 
 
+@login_required(login_url='/equipe/login/')
+def ti_alterar_tipo_conta(request, user_id):
+    """
+    Altera o tipo/nível de permissão de uma conta existente (ex.: Vaqueiro -> Juiz/Locutor/Coordenador/Admin/TI).
+    Exclusivo da conta de TI.
+    """
+    if not _usuario_eh_ti(request.user):
+        messages.error(request, 'Acesso restrito exclusivamente à conta de TI.')
+        return redirect('/equipe/hub/')
+
+    if request.method != 'POST':
+        return redirect('ti_gerenciar_contas')
+
+    filtro_retorno = request.POST.get('filtro_retorno', '').strip().upper()
+    url_retorno = f"/equipe/ti/contas/?tipo={filtro_retorno}" if filtro_retorno else "/equipe/ti/contas/"
+
+    alvo = get_object_or_404(Usuario, pk=user_id)
+    tipo_codigo = request.POST.get('tipo_conta', '').strip().upper()
+    config_tipo = _MAPA_TIPOS_CONTA_TI.get(tipo_codigo)
+
+    if not config_tipo:
+        messages.error(request, 'Tipo de conta inválido.')
+        return redirect(url_retorno)
+
+    if alvo.pk == request.user.pk and tipo_codigo != 'TI':
+        messages.error(request, 'Você não pode rebaixar sua própria conta de TI logada.')
+        return redirect(url_retorno)
+
+    dados_anteriores = {
+        'papel': alvo.papel,
+        'is_staff': alvo.is_staff,
+        'is_superuser': alvo.is_superuser,
+    }
+
+    alvo.papel = config_tipo['papel']
+    alvo.is_staff = config_tipo['is_staff']
+    alvo.is_superuser = config_tipo['is_superuser']
+    alvo.save(update_fields=['papel', 'is_staff', 'is_superuser'])
+
+    AuditoriaLog.objects.create(
+        usuario=request.user,
+        acao=AuditoriaLog.TipoAcao.EDICAO,
+        entidade='Usuario',
+        registro_id=str(alvo.pk),
+        ip_origem=request.META.get('REMOTE_ADDR'),
+        dados_anteriores=dados_anteriores,
+        dados_novos={
+            'tipo_conta': tipo_codigo,
+            'papel': alvo.papel,
+            'is_staff': alvo.is_staff,
+            'is_superuser': alvo.is_superuser,
+        },
+        observacao=f'Tipo de conta alterado para "{config_tipo["nome"]}" pela área de TI: {alvo.username}.',
+    )
+
+    messages.success(
+        request,
+        f'Conta "{alvo.get_full_name() or alvo.username}" alterada para {config_tipo["nome"]} com sucesso!'
+    )
+    return redirect(url_retorno)
+
+
 @login_required(login_url='/cliente/login/')
 def cliente_secretaria(request):
     """Visão geral do vaqueiro (conteúdo limpo para nova construção)."""

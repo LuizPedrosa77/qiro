@@ -294,7 +294,8 @@
                                 <tr class="text-secondary text-uppercase" style="font-size: 0.72rem;">
                                     <th>Usuário / Nome</th>
                                     <th>Contato</th>
-                                    <th>Tipo</th>
+                                    <th>Tipo Atual</th>
+                                    <th style="min-width: 215px;">Alterar Tipo</th>
                                     <th class="text-center">Status</th>
                                 </tr>
                             </thead>
@@ -326,6 +327,30 @@
                                             <span class="badge bg-dark border border-secondary">{{ u.get_papel_display }}</span>
                                         {% endif %}
                                     </td>
+                                    <td>
+                                        {% if u.pk == request.user.pk %}
+                                            <span class="text-secondary small">Sua conta (protegida)</span>
+                                        {% else %}
+                                            <form method="POST" action="{% url 'ti_alterar_tipo_conta' u.pk %}" class="d-flex align-items-center gap-1">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="filtro_retorno" value="{{ filtro_tipo }}">
+                                                <select name="tipo_conta" class="form-select form-select-sm py-1" style="font-size: 0.75rem;" required>
+                                                    {% for t in tipos_conta %}
+                                                    <option value="{{ t.codigo }}"
+                                                        {% if t.codigo == 'TI' and u.is_staff and u.is_superuser %}selected
+                                                        {% elif t.codigo == 'ADMIN' and u.papel == 'ADMIN' and not u.is_superuser %}selected
+                                                        {% elif t.codigo == u.papel and t.codigo != 'ADMIN' %}selected
+                                                        {% endif %}>
+                                                        {{ t.nome }}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                                <button type="submit" class="btn btn-sm btn-outline-warning fw-bold py-1 px-2" title="Salvar novo tipo">
+                                                    Salvar
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
                                     <td class="text-center">
                                         {% if u.is_active %}
                                             <span class="badge bg-success-subtle text-success border border-success">Ativo</span>
@@ -336,7 +361,7 @@
                                 </tr>
                                 {% empty %}
                                 <tr>
-                                    <td colspan="4" class="text-center text-secondary py-4">Nenhuma conta encontrada para este filtro.</td>
+                                    <td colspan="5" class="text-center text-secondary py-4">Nenhuma conta encontrada para este filtro.</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>

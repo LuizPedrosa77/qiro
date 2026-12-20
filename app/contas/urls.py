@@ -17,4 +17,5 @@ urlpatterns = [
     path('equipe/login/', views.equipe_login, name='equipe_login'),
     path('equipe/hub/', views.equipe_hub, name='equipe_hub'),
     path('equipe/ti/contas/', views.ti_gerenciar_contas, name='ti_gerenciar_contas'),
+    path('equipe/ti/contas/<uuid:user_id>/alterar-tipo/', views.ti_alterar_tipo_conta, name='ti_alterar_tipo_conta'),
 ]

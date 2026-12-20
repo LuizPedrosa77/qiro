@@ -461,3 +461,42 @@ class ClienteFluxoTestCase(TestCase):
         self.assertEqual(res_ti_negado.status_code, 302)
         res_wh_negado = self.client.get('/senhas/integracoes/webhook/')
         self.assertEqual(res_wh_negado.status_code, 302)
+
+        # Administrador comum não consegue alterar tipo de conta
+        vaqueiro = Usuario.objects.get(username='novo_vaqueiro')
+        res_alt_negado = self.client.post(f'/equipe/ti/contas/{vaqueiro.pk}/alterar-tipo/', data={
+            'tipo_conta': 'TI',
+        })
+        self.assertEqual(res_alt_negado.status_code, 302)
+        vaqueiro.refresh_from_db()
+        self.assertEqual(vaqueiro.papel, Usuario.Papel.COMPETIDOR)
+        self.assertFalse(vaqueiro.is_superuser)
+
+        # 4. TI promove vaqueiro -> Juiz -> Locutor -> Coordenador -> Admin -> TI
+        self.client.logout()
+        self.client.login(username='ti_master', password='senha_ti_master')
+        transicoes = [
+            ('JUIZ', Usuario.Papel.JUIZ, False, False),
+            ('LOCUTOR', Usuario.Papel.LOCUTOR, False, False),
+            ('COORDENADOR', Usuario.Papel.COORDENADOR, False, False),
+            ('ADMIN', Usuario.Papel.ADMIN, False, False),
+            ('TI', Usuario.Papel.ADMIN, True, True),
+        ]
+        for tipo, papel_esp, staff_esp, super_esp in transicoes:
+            res_alt = self.client.post(f'/equipe/ti/contas/{vaqueiro.pk}/alterar-tipo/', data={
+                'tipo_conta': tipo,
+            })
+            self.assertEqual(res_alt.status_code, 302)
+            vaqueiro.refresh_from_db()
+            self.assertEqual(vaqueiro.papel, papel_esp)
+            self.assertEqual(vaqueiro.is_staff, staff_esp)
+            self.assertEqual(vaqueiro.is_superuser, super_esp)
+
+        # 5. Conta TI logada não pode rebaixar a si mesma
+        res_auto = self.client.post(f'/equipe/ti/contas/{ti_user.pk}/alterar-tipo/', data={
+            'tipo_conta': 'COMPETIDOR',
+        })
+        self.assertEqual(res_auto.status_code, 302)
+        ti_user.refresh_from_db()
+        self.assertTrue(ti_user.is_staff)
+        self.assertTrue(ti_user.is_superuser)
