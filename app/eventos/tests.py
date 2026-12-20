@@ -122,3 +122,61 @@ class EventosETeamTestCase(TestCase):
         self.assertContains(res, 'PAINEL DO COORDENADOR')
         self.assertContains(res, 'Visualização Privilegiada do Proprietário')
         self.assertContains(res, 'Faturamento Arrecadado')
+
+    def test_adm_e_ti_listam_e_editam_evento_existente(self):
+        """ADM comum e TI conseguem listar e editar eventos existentes; competidor é bloqueado."""
+        # Competidor é bloqueado
+        self.client.login(username='vaqueiro.ze', password='senha_vaqueiro')
+        self.assertEqual(self.client.get('/eventos/gerenciar/').status_code, 302)
+        self.assertEqual(self.client.get(f'/eventos/editar/{self.evento.id}/').status_code, 302)
+        self.client.logout()
+
+        # Administrador comum (não superuser) acessa /eventos/gerenciar/ e edita evento
+        Usuario.objects.create_user(
+            username='socio.adm',
+            email='socio@qiro.com.br',
+            password='senha_socio',
+            papel=Usuario.Papel.ADMIN,
+            is_staff=False,
+            is_superuser=False,
+        )
+        self.client.login(username='socio.adm', password='senha_socio')
+        res_lista = self.client.get('/eventos/gerenciar/')
+        self.assertEqual(res_lista.status_code, 200)
+        self.assertContains(res_lista, '10ª Vaquejada de Lagarto')
+
+        res_get_edit = self.client.get(f'/eventos/editar/{self.evento.id}/')
+        self.assertEqual(res_get_edit.status_code, 200)
+        self.assertContains(res_get_edit, 'Editar Vaquejada: 10ª Vaquejada de Lagarto')
+
+        res_post_edit = self.client.post(f'/eventos/editar/{self.evento.id}/', {
+            'parque_id': str(self.parque.id),
+            'nome_evento': '10ª Vaquejada de Lagarto — Atualizada',
+            'circuito_chancela': 'Campeonato Portal',
+            'data_inicio': str(date.today() + timedelta(days=1)),
+            'data_fim': str(date.today() + timedelta(days=5)),
+            'premiacao_total': '450000.00',
+            'descricao': 'Programação atualizada pelo ADM.',
+            'preco_aberta': '950',
+            'preco_amador': '650',
+            'preco_aspirante': '480',
+            'incluir_master': 'on',
+            'coordenador_existente_ids': [str(self.coordenador.id)],
+        }, follow=True)
+        self.assertEqual(res_post_edit.status_code, 200)
+
+        self.evento.refresh_from_db()
+        self.assertEqual(self.evento.nome, '10ª Vaquejada de Lagarto — Atualizada')
+        self.assertEqual(self.evento.circuito_chancela, 'Campeonato Portal')
+        self.assertEqual(float(self.evento.premiacao_total), 450000.00)
+        self.assertEqual(self.evento.descricao, 'Programação atualizada pelo ADM.')
+        self.assertEqual(float(self.evento.categorias.get(tipo=Categoria.TipoCategoria.ABERTA).valor_senha), 950.00)
+        self.assertTrue(self.evento.coordenadores.filter(id=self.coordenador.id).exists())
+
+        # Conta TI também acessa o Hub e vê o card de edição de eventos
+        self.client.logout()
+        self.client.login(username='adm.geral', password='senha_segura_adm')
+        res_hub = self.client.get('/equipe/hub/')
+        self.assertEqual(res_hub.status_code, 200)
+        self.assertContains(res_hub, 'Gerenciar & Editar Eventos')
+        self.assertContains(res_hub, '/eventos/gerenciar/')

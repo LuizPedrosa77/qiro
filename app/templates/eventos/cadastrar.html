@@ -103,12 +103,17 @@
     <div class="form-card">
         
         <!-- VOLTAR -->
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <a href="/" class="text-secondary small text-decoration-none d-inline-flex align-items-center">
-                <i class="bi bi-arrow-left me-1"></i> Ir para a Tela Inicial
-            </a>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <a href="/equipe/hub/" class="text-secondary small text-decoration-none d-inline-flex align-items-center">
+                    <i class="bi bi-arrow-left me-1"></i> Voltar ao Hub
+                </a>
+                <a href="/eventos/gerenciar/" class="text-warning small text-decoration-none d-inline-flex align-items-center fw-bold">
+                    <i class="bi bi-list-ul me-1"></i> Ver Todos os Eventos ({{ eventos_existentes|length }})
+                </a>
+            </div>
             <span class="badge bg-danger text-white px-2.5 py-1.5 fw-bold" style="font-size: 0.72rem;">
-                <i class="bi bi-shield-lock-fill me-1"></i> Área Exclusiva do ADM Geral
+                <i class="bi bi-shield-lock-fill me-1"></i> Área Exclusiva ADM & TI
             </span>
         </div>
 
@@ -118,10 +123,36 @@
                 <i class="bi bi-trophy-fill"></i>
             </div>
             <div>
-                <h2 class="fs-4 fw-black m-0 text-white">Cadastrar Nova Vaquejada</h2>
-                <div class="text-secondary small">Cadastre o parque, o evento, as categorias e escale a equipe oficial no banco de dados.</div>
+                <h2 class="fs-4 fw-black m-0 text-white">
+                    {% if modo_edicao %}Editar Vaquejada: {{ evento_editando.nome }}{% else %}Cadastrar Nova Vaquejada{% endif %}
+                </h2>
+                <div class="text-secondary small">
+                    {% if modo_edicao %}
+                        Atualize o parque, dados do evento, categorias e equipe oficial no banco de dados.
+                    {% else %}
+                        Cadastre o parque, o evento, as categorias e escale a equipe oficial no banco de dados.
+                    {% endif %}
+                </div>
             </div>
         </div>
+
+        {% if not modo_edicao and eventos_existentes %}
+        <div class="p-3 rounded-3 mb-4 border border-warning border-opacity-25 bg-black bg-opacity-25">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <span class="small fw-bold text-warning">
+                    <i class="bi bi-pencil-square me-1"></i> Editar um evento existente:
+                </span>
+                <a href="/eventos/gerenciar/" class="small text-secondary text-decoration-none">Gerenciar todos &rarr;</a>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% for ev in eventos_existentes %}
+                <a href="{% url 'editar_vaquejada' ev.id %}" class="btn btn-sm btn-outline-warning">
+                    <i class="bi bi-pencil me-1"></i> {{ ev.nome }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
 
         <!-- ALERTAS -->
         {% if messages %}
@@ -147,7 +178,9 @@
                     <label class="form-label small fw-bold">Selecione o Parque Cadastrado:</label>
                     <select name="parque_id" id="parque_id" class="form-select" onchange="toggleNovoParque(this.value)">
                         {% for p in parques %}
-                            <option value="{{ p.id }}">{{ p.nome }} — {{ p.cidade }}/{{ p.estado }}</option>
+                            <option value="{{ p.id }}" {% if evento_editando and evento_editando.parque_id == p.id %}selected{% endif %}>
+                                {{ p.nome }} — {{ p.cidade }}/{{ p.estado }}
+                            </option>
                         {% endfor %}
                         <option value="novo">➕ Cadastrar Novo Parque Agora</option>
                     </select>
@@ -177,29 +210,29 @@
             <div class="row g-3">
                 <div class="col-md-8">
                     <label class="form-label small fw-bold">Nome Oficial do Evento:</label>
-                    <input type="text" name="nome_evento" class="form-control" placeholder="Ex: 5ª Grande Vaquejada do Parque Beira Rio" required>
+                    <input type="text" name="nome_evento" class="form-control" placeholder="Ex: 5ª Grande Vaquejada do Parque Beira Rio" value="{{ evento_editando.nome|default:'' }}" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small fw-bold">Chancela / Circuito:</label>
-                    <input type="text" name="circuito_chancela" class="form-control" placeholder="Ex: Campeonato Portal / ABQM" value="Circuito Oficial">
+                    <input type="text" name="circuito_chancela" class="form-control" placeholder="Ex: Campeonato Portal / ABQM" value="{{ evento_editando.circuito_chancela|default:'Circuito Oficial' }}">
                 </div>
 
                 <div class="col-md-4">
                     <label class="form-label small fw-bold">Data de Início:</label>
-                    <input type="date" name="data_inicio" class="form-control" required>
+                    <input type="date" name="data_inicio" class="form-control" value="{% if evento_editando %}{{ evento_editando.data_inicio|date:'Y-m-d' }}{% endif %}" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small fw-bold">Data de Término:</label>
-                    <input type="date" name="data_fim" class="form-control" required>
+                    <input type="date" name="data_fim" class="form-control" value="{% if evento_editando %}{{ evento_editando.data_fim|date:'Y-m-d' }}{% endif %}" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small fw-bold text-warning">Premiação Total (R$):</label>
-                    <input type="text" name="premiacao_total" class="form-control text-warning fw-bold" placeholder="Ex: 100000" required>
+                    <input type="text" name="premiacao_total" class="form-control text-warning fw-bold" placeholder="Ex: 100000" value="{% if evento_editando %}{{ evento_editando.premiacao_total|stringformat:'.2f' }}{% endif %}" required>
                 </div>
 
                 <div class="col-12">
                     <label class="form-label small fw-bold">Programação e Descrição Geral:</label>
-                    <textarea name="descricao" rows="2" class="form-control" placeholder="Ex: Shows com atrações locais na sexta e sábado. Exame de mormo e anemia obrigatórios na entrada."></textarea>
+                    <textarea name="descricao" rows="2" class="form-control" placeholder="Ex: Shows com atrações locais na sexta e sábado. Exame de mormo e anemia obrigatórios na entrada.">{{ evento_editando.descricao|default:'' }}</textarea>
                 </div>
             </div>
 
@@ -211,25 +244,25 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label small fw-bold">Aberta / Profissional (R$):</label>
-                    <input type="number" step="10" name="preco_aberta" class="form-control" value="800">
+                    <input type="number" step="0.01" name="preco_aberta" class="form-control" value="{{ precos_categorias.ABERTA|default:'800' }}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small fw-bold">Amador (R$):</label>
-                    <input type="number" step="10" name="preco_amador" class="form-control" value="600">
+                    <input type="number" step="0.01" name="preco_amador" class="form-control" value="{{ precos_categorias.AMADOR|default:'600' }}">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label small fw-bold">Aspirante (R$):</label>
-                    <input type="number" step="10" name="preco_aspirante" class="form-control" value="450">
+                    <input type="number" step="0.01" name="preco_aspirante" class="form-control" value="{{ precos_categorias.ASPIRANTE|default:'450' }}">
                 </div>
 
                 <div class="col-12 d-flex flex-wrap gap-4 pt-2">
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" name="incluir_master" id="incluir_master" checked>
-                        <label class="form-check-label small fw-bold" for="incluir_master">Incluir Categoria Master (R$ 400)</label>
+                        <input class="form-check-input" type="checkbox" name="incluir_master" id="incluir_master" {% if precos_categorias.incluir_master %}checked{% endif %}>
+                        <label class="form-check-label small fw-bold" for="incluir_master">Incluir Categoria Master (R$ {{ precos_categorias.MASTER|default:'400' }})</label>
                     </div>
                     <div class="form-check form-switch">
-                        <input class="form-check-input" type="checkbox" name="incluir_jovem" id="incluir_jovem" checked>
-                        <label class="form-check-label small fw-bold" for="incluir_jovem">Incluir Categoria Jovem (R$ 250)</label>
+                        <input class="form-check-input" type="checkbox" name="incluir_jovem" id="incluir_jovem" {% if precos_categorias.incluir_jovem %}checked{% endif %}>
+                        <label class="form-check-label small fw-bold" for="incluir_jovem">Incluir Categoria Jovem (R$ {{ precos_categorias.JOVEM|default:'250' }})</label>
                     </div>
                 </div>
             </div>
@@ -254,7 +287,9 @@
                         <label class="form-label small fw-bold">Vincular Coordenador Já Cadastrado:</label>
                         <select name="coordenador_existente_ids" class="form-select" multiple style="height: 70px;">
                             {% for c in coordenadores_existentes %}
-                                <option value="{{ c.id }}">{{ c.get_full_name|default:c.username }} ({{ c.cpf|default:"Sem CPF" }})</option>
+                                <option value="{{ c.id }}" {% if c.id in coord_selecionados_ids %}selected{% endif %}>
+                                    {{ c.get_full_name|default:c.username }} ({{ c.cpf|default:"Sem CPF" }})
+                                </option>
                             {% empty %}
                                 <option disabled>Nenhum coordenador cadastrado ainda.</option>
                             {% endfor %}
@@ -296,7 +331,9 @@
                         <label class="form-label small fw-bold">Vincular Locutor Existente:</label>
                         <select name="locutor_existente_ids" class="form-select" multiple style="height: 60px;">
                             {% for l in locutores_existentes %}
-                                <option value="{{ l.id }}">{{ l.apelido_locucao|default:l.get_full_name|default:l.username }}</option>
+                                <option value="{{ l.id }}" {% if l.id in loc_selecionados_ids %}selected{% endif %}>
+                                    {{ l.apelido_locucao|default:l.get_full_name|default:l.username }}
+                                </option>
                             {% empty %}
                                 <option disabled>Nenhum locutor cadastrado ainda.</option>
                             {% endfor %}
@@ -335,7 +372,9 @@
                         <label class="form-label small fw-bold">Vincular Juiz Existente:</label>
                         <select name="juiz_existente_ids" class="form-select" multiple style="height: 60px;">
                             {% for j in juizes_existentes %}
-                                <option value="{{ j.id }}">{{ j.get_full_name|default:j.username }}</option>
+                                <option value="{{ j.id }}" {% if j.id in juiz_selecionados_ids %}selected{% endif %}>
+                                    {{ j.get_full_name|default:j.username }}
+                                </option>
                             {% empty %}
                                 <option disabled>Nenhum juiz cadastrado ainda.</option>
                             {% endfor %}
@@ -357,7 +396,8 @@
             </div>
 
             <button type="submit" class="btn-salvar">
-                <i class="bi bi-check-circle-fill me-2"></i> Gravar Vaquejada e Escalar Equipe no Sistema
+                <i class="bi bi-check-circle-fill me-2"></i>
+                {% if modo_edicao %}Salvar Alterações do Evento{% else %}Gravar Vaquejada e Escalar Equipe no Sistema{% endif %}
             </button>
         </form>
 
