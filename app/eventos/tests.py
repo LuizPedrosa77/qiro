@@ -180,3 +180,68 @@ class EventosETeamTestCase(TestCase):
         self.assertEqual(res_hub.status_code, 200)
         self.assertContains(res_hub, 'Gerenciar & Editar Eventos')
         self.assertContains(res_hub, '/eventos/gerenciar/')
+
+    def test_evento_campos_completos_cartaz_status_edicao_e_regras(self):
+        """Verifica criação e edição com edicao, status, banner_url, cartaz, exige_gta e permite_casadinha."""
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        buf = BytesIO()
+        Image.new('RGB', (200, 200), color=(30, 120, 60)).save(buf, format='PNG')
+        cartaz_file = SimpleUploadedFile('cartaz.png', buf.getvalue(), content_type='image/png')
+
+        self.client.login(username='adm.geral', password='senha_segura_adm')
+        res_create = self.client.post('/eventos/cadastrar/', {
+            'parque_id': str(self.parque.id),
+            'nome_evento': 'Vaquejada Completa 2026',
+            'edicao': '3ª Edição',
+            'circuito_chancela': 'ABQM',
+            'status': Evento.Status.RASCUNHO,
+            'data_inicio': str(date.today()),
+            'data_fim': str(date.today() + timedelta(days=2)),
+            'premiacao_total': '200000',
+            'banner_url': 'https://cdn.qiro.com/banner.jpg',
+            'cartaz': cartaz_file,
+            'preco_aberta': '800',
+            'preco_amador': '600',
+            'preco_aspirante': '450',
+            # exige_gta e permite_casadinha omitidos => False
+        }, follow=True)
+        self.assertEqual(res_create.status_code, 200)
+
+        ev = Evento.objects.get(nome='Vaquejada Completa 2026')
+        self.assertEqual(ev.edicao, '3ª Edição')
+        self.assertEqual(ev.status, Evento.Status.RASCUNHO)
+        self.assertEqual(ev.banner_url, 'https://cdn.qiro.com/banner.jpg')
+        self.assertFalse(ev.exige_gta)
+        self.assertFalse(ev.permite_casadinha)
+        self.assertTrue(ev.cartaz.name.startswith('cartazes/'))
+        self.assertTrue(ev.cartaz.name.endswith('.jpg'))
+
+        # Edição alterando status, regras e removendo cartaz
+        res_edit = self.client.post(f'/eventos/editar/{ev.id}/', {
+            'parque_id': str(self.parque.id),
+            'nome_evento': 'Vaquejada Completa 2026',
+            'edicao': '4ª Edição',
+            'circuito_chancela': 'ABQM',
+            'status': Evento.Status.EM_ANDAMENTO,
+            'data_inicio': str(date.today()),
+            'data_fim': str(date.today() + timedelta(days=2)),
+            'premiacao_total': '250000',
+            'banner_url': 'https://cdn.qiro.com/banner-v2.jpg',
+            'exige_gta': 'on',
+            'permite_casadinha': 'on',
+            'remover_cartaz': '1',
+            'preco_aberta': '800',
+            'preco_amador': '600',
+            'preco_aspirante': '450',
+        }, follow=True)
+        self.assertEqual(res_edit.status_code, 200)
+
+        ev.refresh_from_db()
+        self.assertEqual(ev.edicao, '4ª Edição')
+        self.assertEqual(ev.status, Evento.Status.EM_ANDAMENTO)
+        self.assertTrue(ev.exige_gta)
+        self.assertTrue(ev.permite_casadinha)
+        self.assertFalse(bool(ev.cartaz.name))

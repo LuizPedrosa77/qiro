@@ -165,7 +165,7 @@
         </div>
         {% endif %}
 
-        <form method="POST">
+        <form method="POST" enctype="multipart/form-data">
             {% csrf_token %}
 
             <!-- 1. PARQUE DE VAQUEJADA -->
@@ -208,26 +208,77 @@
             </div>
 
             <div class="row g-3">
-                <div class="col-md-8">
+                <div class="col-md-6">
                     <label class="form-label small fw-bold">Nome Oficial do Evento:</label>
                     <input type="text" name="nome_evento" class="form-control" placeholder="Ex: 5ª Grande Vaquejada do Parque Beira Rio" value="{{ evento_editando.nome|default:'' }}" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Edição:</label>
+                    <input type="text" name="edicao" class="form-control" placeholder="Ex: 1ª Edição / 2026" value="{{ evento_editando.edicao|default:'' }}">
+                </div>
+                <div class="col-md-3">
                     <label class="form-label small fw-bold">Chancela / Circuito:</label>
                     <input type="text" name="circuito_chancela" class="form-control" placeholder="Ex: Campeonato Portal / ABQM" value="{{ evento_editando.circuito_chancela|default:'Circuito Oficial' }}">
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Status do Evento:</label>
+                    <select name="status" class="form-select">
+                        {% for st_val, st_label in status_choices %}
+                            <option value="{{ st_val }}"
+                                {% if evento_editando %}
+                                    {% if evento_editando.status == st_val %}selected{% endif %}
+                                {% elif st_val == 'INSCRICOES' %}selected{% endif %}>
+                                {{ st_label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
                     <label class="form-label small fw-bold">Data de Início:</label>
                     <input type="date" name="data_inicio" class="form-control" value="{% if evento_editando %}{{ evento_editando.data_inicio|date:'Y-m-d' }}{% endif %}" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-bold">Data de Término:</label>
                     <input type="date" name="data_fim" class="form-control" value="{% if evento_editando %}{{ evento_editando.data_fim|date:'Y-m-d' }}{% endif %}" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-bold text-warning">Premiação Total (R$):</label>
                     <input type="text" name="premiacao_total" class="form-control text-warning fw-bold" placeholder="Ex: 100000" value="{% if evento_editando %}{{ evento_editando.premiacao_total|stringformat:'.2f' }}{% endif %}" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Cartaz / Flyer (Upload para MinIO):</label>
+                    <input type="file" name="cartaz" accept="image/jpeg,image/png,image/webp" class="form-control">
+                    {% if evento_editando and evento_editando.cartaz %}
+                    <div class="d-flex align-items-center gap-3 mt-2 p-2 rounded bg-black bg-opacity-40 border border-secondary border-opacity-25">
+                        <img src="{{ evento_editando.cartaz.url }}" alt="Cartaz atual" style="width: 56px; height: 56px; object-fit: cover; border-radius: 8px;">
+                        <div class="small">
+                            <div class="text-light fw-semibold">Cartaz atual salvo</div>
+                            <div class="form-check mt-1">
+                                <input class="form-check-input" type="checkbox" name="remover_cartaz" value="1" id="remover_cartaz">
+                                <label class="form-check-label text-danger small" for="remover_cartaz">Remover cartaz atual</label>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Banner URL (Link direto opcional):</label>
+                    <input type="url" name="banner_url" class="form-control" placeholder="https://..." value="{{ evento_editando.banner_url|default:'' }}">
+                </div>
+
+                <div class="col-12 d-flex flex-wrap gap-4 pt-1">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="exige_gta" id="exige_gta"
+                            {% if evento_editando %}{% if evento_editando.exige_gta %}checked{% endif %}{% else %}checked{% endif %}>
+                        <label class="form-check-label small fw-bold" for="exige_gta">Exige conferência de GTA / sanidade animal</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="permite_casadinha" id="permite_casadinha"
+                            {% if evento_editando %}{% if evento_editando.permite_casadinha %}checked{% endif %}{% else %}checked{% endif %}>
+                        <label class="form-check-label small fw-bold" for="permite_casadinha">Permite pacotes de senhas Casadinha</label>
+                    </div>
                 </div>
 
                 <div class="col-12">

@@ -1,9 +1,13 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.files.base import ContentFile
 from django.db.models import Q, Sum, Count
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
+import uuid
+from PIL import Image, ImageOps
 
 from auditoria.models import AuditoriaLog
 from eventos.models import Parque, Evento
@@ -61,6 +65,39 @@ def _parse_valor_decimal(valor_str, padrao='0'):
         return Decimal(bruto)
     except (InvalidOperation, ValueError):
         return Decimal(padrao)
+
+
+def _processar_cartaz_evento(request):
+    """
+    Valida e otimiza a imagem de cartaz/flyer enviada em FILES['cartaz']
+    para envio leve ao MinIO (/media/cartazes/). Retorna (ContentFile | None, erro | None).
+    """
+    arquivo = request.FILES.get('cartaz')
+    if not arquivo:
+        return None, None
+
+    if arquivo.size > 15 * 1024 * 1024:
+        return None, 'A imagem do cartaz deve ter no máximo 15 MB.'
+
+    try:
+        img = Image.open(BytesIO(arquivo.read()))
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ('RGBA', 'LA', 'P'):
+            fundo = Image.new('RGB', img.size, (255, 255, 255))
+            if img.mode == 'P':
+                img = img.convert('RGBA')
+            fundo.paste(img, mask=img.split()[-1] if img.mode in ('RGBA', 'LA') else None)
+            img = fundo
+        elif img.mode != 'RGB':
+            img = img.convert('RGB')
+
+        img.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+        buffer = BytesIO()
+        img.save(buffer, format='JPEG', quality=88, optimize=True)
+        buffer.seek(0)
+        return ContentFile(buffer.read(), name=f"{uuid.uuid4().hex}.jpg"), None
+    except Exception:
+        return None, 'Formato de cartaz inválido. Envie uma imagem JPG, PNG ou WEBP.'
 
 
 def _resolver_parque_post(request, parques):
@@ -228,9 +265,20 @@ def cadastrar_vaquejada(request):
     eventos_existentes = Evento.objects.select_related('parque').order_by('-data_inicio')
 
     if request.method == 'POST':
+        cartaz_arquivo, erro_cartaz = _processar_cartaz_evento(request)
+        if erro_cartaz:
+            messages.error(request, erro_cartaz)
+            return redirect('cadastrar_vaquejada')
+
         parque = _resolver_parque_post(request, parques)
         nome_evento = request.POST.get('nome_evento', '').strip()
+        edicao = request.POST.get('edicao', '').strip()
         circuito_chancela = request.POST.get('circuito_chancela', '').strip() or 'Circuito Oficial'
+        banner_url = request.POST.get('banner_url', '').strip()
+        status_req = request.POST.get('status', Evento.Status.INSCRICOES).strip()
+        status_valido = status_req if status_req in dict(Evento.Status.choices) else Evento.Status.INSCRICOES
+        exige_gta = request.POST.get('exige_gta') == 'on'
+        permite_casadinha = request.POST.get('permite_casadinha') == 'on'
         data_inicio_str = request.POST.get('data_inicio')
         data_fim_str = request.POST.get('data_fim')
         premiacao_total = _parse_valor_decimal(request.POST.get('premiacao_total'), '0')
@@ -242,14 +290,20 @@ def cadastrar_vaquejada(request):
         evento = Evento.objects.create(
             parque=parque,
             nome=nome_evento,
+            edicao=edicao,
             data_inicio=data_inicio,
             data_fim=data_fim,
             premiacao_total=premiacao_total,
             circuito_chancela=circuito_chancela,
+            banner_url=banner_url,
             descricao=descricao,
-            status=Evento.Status.INSCRICOES,
+            status=status_valido,
+            exige_gta=exige_gta,
+            permite_casadinha=permite_casadinha,
             organizador=request.user,
         )
+        if cartaz_arquivo:
+            evento.cartaz.save(cartaz_arquivo.name, cartaz_arquivo, save=True)
 
         _sincronizar_categorias_evento(request, evento)
         _aplicar_equipes_evento(request, evento, substituir_existentes=False)
@@ -262,6 +316,7 @@ def cadastrar_vaquejada(request):
 
     return render(request, 'eventos/cadastrar.html', {
         'modo_edicao': False,
+        'status_choices': Evento.Status.choices,
         'parques': parques,
         'coordenadores_existentes': coordenadores_existentes,
         'locutores_existentes': locutores_existentes,
@@ -300,19 +355,37 @@ def editar_vaquejada(request, evento_id):
     eventos_existentes = Evento.objects.select_related('parque').order_by('-data_inicio')
 
     if request.method == 'POST':
+        cartaz_arquivo, erro_cartaz = _processar_cartaz_evento(request)
+        if erro_cartaz:
+            messages.error(request, erro_cartaz)
+            return redirect('editar_vaquejada', evento_id=evento.id)
+
         dados_anteriores = {
             'nome': evento.nome,
+            'edicao': evento.edicao,
+            'status': evento.status,
             'parque': str(evento.parque_id),
             'data_inicio': str(evento.data_inicio),
             'data_fim': str(evento.data_fim),
             'premiacao_total': str(evento.premiacao_total),
             'circuito_chancela': evento.circuito_chancela,
+            'exige_gta': evento.exige_gta,
+            'permite_casadinha': evento.permite_casadinha,
         }
 
         parque = _resolver_parque_post(request, parques)
         evento.parque = parque
         evento.nome = request.POST.get('nome_evento', '').strip() or evento.nome
+        evento.edicao = request.POST.get('edicao', '').strip()
         evento.circuito_chancela = request.POST.get('circuito_chancela', '').strip() or 'Circuito Oficial'
+        evento.banner_url = request.POST.get('banner_url', '').strip()
+
+        status_req = request.POST.get('status', evento.status).strip()
+        if status_req in dict(Evento.Status.choices):
+            evento.status = status_req
+
+        evento.exige_gta = request.POST.get('exige_gta') == 'on'
+        evento.permite_casadinha = request.POST.get('permite_casadinha') == 'on'
 
         data_inicio_str = request.POST.get('data_inicio')
         data_fim_str = request.POST.get('data_fim')
@@ -323,6 +396,16 @@ def editar_vaquejada(request, evento_id):
 
         evento.premiacao_total = _parse_valor_decimal(request.POST.get('premiacao_total'), str(evento.premiacao_total))
         evento.descricao = request.POST.get('descricao', '').strip()
+
+        cartaz_antigo = evento.cartaz.name if evento.cartaz else None
+        if cartaz_arquivo:
+            evento.cartaz.save(cartaz_arquivo.name, cartaz_arquivo, save=False)
+            if cartaz_antigo and cartaz_antigo != evento.cartaz.name:
+                evento.cartaz.storage.delete(cartaz_antigo)
+        elif request.POST.get('remover_cartaz') == '1' and evento.cartaz:
+            evento.cartaz.delete(save=False)
+            evento.cartaz = None
+
         evento.save()
 
         _sincronizar_categorias_evento(request, evento)
@@ -337,11 +420,15 @@ def editar_vaquejada(request, evento_id):
             dados_anteriores=dados_anteriores,
             dados_novos={
                 'nome': evento.nome,
+                'edicao': evento.edicao,
+                'status': evento.status,
                 'parque': str(evento.parque_id),
                 'data_inicio': str(evento.data_inicio),
                 'data_fim': str(evento.data_fim),
                 'premiacao_total': str(evento.premiacao_total),
                 'circuito_chancela': evento.circuito_chancela,
+                'exige_gta': evento.exige_gta,
+                'permite_casadinha': evento.permite_casadinha,
             },
             observacao=f'Evento "{evento.nome}" atualizado por {request.user.username}.',
         )
@@ -363,6 +450,7 @@ def editar_vaquejada(request, evento_id):
     return render(request, 'eventos/cadastrar.html', {
         'modo_edicao': True,
         'evento_editando': evento,
+        'status_choices': Evento.Status.choices,
         'parques': parques,
         'coordenadores_existentes': coordenadores_existentes,
         'locutores_existentes': locutores_existentes,
