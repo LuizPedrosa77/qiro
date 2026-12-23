@@ -933,6 +933,7 @@ def cliente_perfil(request):
             user.numero = request.POST.get('numero', '').strip()
             user.bairro = request.POST.get('bairro', '').strip()
             user.cep = request.POST.get('cep', '').strip()
+            user.aceita_whatsapp_comunidade = request.POST.get('aceita_whatsapp_comunidade') == 'on'
             if request.POST.get('remover_foto') == '1' and not foto_arquivo:
                 if user.foto_perfil:
                     user.foto_perfil.delete(save=False)
@@ -945,6 +946,31 @@ def cliente_perfil(request):
             messages.success(request, 'Seus dados foram atualizados.')
             return redirect('cliente_perfil')
     return render(request, 'cliente/perfil.html', {'estados': ['AL', 'BA', 'CE', 'PE', 'PB', 'PI', 'RN', 'SE']})
+
+
+@login_required(login_url='/cliente/login/')
+def cliente_toggle_whatsapp_comunidade(request):
+    """Salva instantaneamente a preferência de Comunidade WhatsApp do usuário logado."""
+    from django.http import JsonResponse
+    import json
+
+    if request.method != 'POST':
+        return JsonResponse({'sucesso': False, 'erro': 'Método não permitido.'}, status=405)
+
+    try:
+        dados = json.loads(request.body.decode('utf-8') or '{}')
+        aceita = bool(dados.get('aceita_whatsapp_comunidade', False))
+    except (ValueError, TypeError):
+        return JsonResponse({'sucesso': False, 'erro': 'Payload inválido.'}, status=400)
+
+    user = request.user
+    user.aceita_whatsapp_comunidade = aceita
+    user.save(update_fields=['aceita_whatsapp_comunidade'])
+
+    return JsonResponse({
+        'sucesso': True,
+        'aceita_whatsapp_comunidade': user.aceita_whatsapp_comunidade,
+    })
 
 
 @login_required(login_url='/cliente/login/')

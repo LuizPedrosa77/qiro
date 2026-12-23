@@ -13,6 +13,7 @@ urlpatterns = [
     path('cliente/minhas-senhas/', views.cliente_minhas_senhas, name='cliente_minhas_senhas'),
     path('cliente/pagamentos/', views.cliente_pagamentos, name='cliente_pagamentos'),
     path('cliente/perfil/', views.cliente_perfil, name='cliente_perfil'),
+    path('cliente/perfil/whatsapp-comunidade/', views.cliente_toggle_whatsapp_comunidade, name='cliente_toggle_whatsapp_comunidade'),
     path('cliente/comprar/', views.cliente_comprar, name='cliente_comprar'),
     path('equipe/login/', views.equipe_login, name='equipe_login'),
     path('equipe/hub/', views.equipe_hub, name='equipe_hub'),
