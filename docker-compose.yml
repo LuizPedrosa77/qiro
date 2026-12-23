@@ -26,6 +26,9 @@ services:
       - "REDIS_PORT=6379"
       - "REDIS_DB=3"
       - "REDIS_PASSWORD="
+      # n8n Webhook
+      - "N8N_WEBHOOK_URL=https://webhook.testedev.online/webhook/qiro"
+      - "N8N_WEBHOOK_ATIVO=True"
       # E-mail de recuperação de senha (defina estes valores no .env do servidor)
       - "EMAIL_BACKEND=${EMAIL_BACKEND:-}"
       - "EMAIL_HOST=${EMAIL_HOST:-}"

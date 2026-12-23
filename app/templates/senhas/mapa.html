@@ -182,9 +182,11 @@
                 <a href="/senhas/dashboard/" class="btn btn-warning btn-sm rounded-pill px-3 fw-black text-black" title="Abrir Dashboard Analítico com todos os gráficos de senhas">
                     <i class="bi bi-pie-chart-fill me-1"></i> Dashboard Analítico
                 </a>
+                {% if request.user.is_staff and request.user.is_superuser %}
                 <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-3 fw-bold" onclick="testarConexaoN8N()" title="Testar conectividade do Webhook com o n8n">
                     <i class="bi bi-diagram-3-fill me-1"></i> Testar n8n
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#modalZerarSenhas" title="Reiniciar senhas do evento ou limpar testes">
                     <i class="bi bi-trash3-fill me-1"></i> Zerar Senhas
                 </button>

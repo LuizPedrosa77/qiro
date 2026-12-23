@@ -447,11 +447,15 @@ def admin_zerar_senhas(request):
     return redirect("/senhas/mapa/")
 
 
+@login_required(login_url='/equipe/login/')
 def api_testar_webhook_n8n(request):
     """
-    Endpoint de teste para verificar a conectividade do webhook do Django com o n8n.
+    Endpoint de teste exclusivo de TI para verificar a conectividade do webhook do Django com o n8n.
     Envia um payload simulado e retorna a resposta do n8n em JSON.
     """
+    if not (request.user.is_active and request.user.is_staff and request.user.is_superuser):
+        return JsonResponse({'sucesso': False, 'erro': 'Acesso restrito exclusivamente à conta de TI.'}, status=403)
+
     from senhas.webhooks import _enviar_post_http
     from django.conf import settings
 

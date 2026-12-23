@@ -47,6 +47,15 @@ def montar_payload_inscricao(senha, evento_tipo='INSCRICAO_CONFIRMADA'):
             'cidade': evento.parque.cidade if (evento and evento.parque) else '',
             'estado': evento.parque.estado if (evento and evento.parque) else '',
             'circuito_chancela': evento.circuito_chancela if (evento and hasattr(evento, 'circuito_chancela')) else '',
+            'coordenadores': [
+                {
+                    'id': str(c.id),
+                    'nome': c.get_full_name() or c.first_name or c.username,
+                    'telefone_whatsapp': getattr(c, 'telefone', '') or '',
+                    'email': c.email or '',
+                }
+                for c in evento.coordenadores.all()
+            ] if evento else [],
         },
         'categoria': {
             'id': str(categoria.id) if categoria else '',

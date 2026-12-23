@@ -238,7 +238,7 @@ PASSWORD_RESET_RATE_WINDOW = int(
 # ═══════════════════════════════════════════════════════════════
 N8N_WEBHOOK_URL = os.environ.get(
     'N8N_WEBHOOK_URL',
-    'http://localhost:5678/webhook/nova-inscricao-qiro'
+    'https://webhook.testedev.online/webhook/qiro'
 )
 N8N_WEBHOOK_ATIVO = os.environ.get(
     'N8N_WEBHOOK_ATIVO', 'True').lower() in ('true', '1', 'yes')
