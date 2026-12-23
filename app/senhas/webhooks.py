@@ -70,6 +70,7 @@ def montar_payload_inscricao(senha, evento_tipo='INSCRICAO_CONFIRMADA'):
             'apelido_locucao': puxador.apelido_locucao if (puxador and hasattr(puxador, 'apelido_locucao')) else '',
             'cpf': puxador.cpf if (puxador and puxador.cpf) else '',
             'telefone_whatsapp': puxador.telefone if (puxador and hasattr(puxador, 'telefone')) else '',
+            'aceita_whatsapp_comunidade': bool(getattr(puxador, 'aceita_whatsapp_comunidade', False)) if puxador else False,
             'email': puxador.email if puxador else '',
             'cidade': puxador.cidade if (puxador and hasattr(puxador, 'cidade')) else '',
             'estado': puxador.estado if (puxador and hasattr(puxador, 'estado')) else '',
@@ -174,6 +175,47 @@ def disparar_webhook_recuperacao_senha(
             'nome': usuario.get_full_name() or usuario.first_name or usuario.username,
             'email': usuario.email or '',
             'telefone_whatsapp': getattr(usuario, 'telefone', '') or '',
+        },
+    }
+
+    if assincrono:
+        thread = threading.Thread(
+            target=_enviar_post_http,
+            args=(url, payload),
+            daemon=True,
+        )
+        thread.start()
+        return True
+    return _enviar_post_http(url, payload)
+
+
+def disparar_webhook_cadastro_cliente(usuario, assincrono=True):
+    """
+    Envia ao n8n os dados de um novo cliente cadastrado no site,
+    incluindo se ele aceitou receber novidades de vaquejadas no WhatsApp.
+    """
+    if not getattr(settings, 'N8N_WEBHOOK_ATIVO', True):
+        return None
+
+    url = getattr(settings, 'N8N_WEBHOOK_URL', '')
+    if not url:
+        return None
+
+    payload = {
+        'evento_tipo': 'CADASTRO_CLIENTE',
+        'sistema': 'QIRO — Gestão de Vaquejada',
+        'versao': '2.0',
+        'usuario': {
+            'id': str(usuario.id),
+            'nome': usuario.get_full_name() or usuario.first_name or usuario.username,
+            'cpf': usuario.cpf or '',
+            'email': usuario.email or '',
+            'telefone_whatsapp': getattr(usuario, 'telefone', '') or '',
+            'aceita_whatsapp_comunidade': bool(getattr(usuario, 'aceita_whatsapp_comunidade', False)),
+            'cidade': getattr(usuario, 'cidade', '') or '',
+            'estado': getattr(usuario, 'estado', '') or '',
+            'papel': usuario.papel,
+            'criado_em': usuario.criado_em.strftime('%d/%m/%Y %H:%M:%S') if usuario.criado_em else '',
         },
     }
 

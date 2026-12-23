@@ -209,6 +209,16 @@
                 </div>
             </div>
 
+            <div class="p-3 mb-4 rounded-3 border border-success border-opacity-50 bg-success bg-opacity-10">
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" name="aceita_whatsapp_comunidade" id="aceitaWhatsappComunidade" {% if dados.aceita_whatsapp_comunidade %}checked{% endif %}>
+                    <label class="form-check-label small text-light" for="aceitaWhatsappComunidade">
+                        <strong class="text-success"><i class="bi bi-whatsapp me-1"></i> Comunidade QIRO no WhatsApp:</strong>
+                        Quero receber informações, datas e novidades sobre vaquejadas no meu WhatsApp.
+                    </label>
+                </div>
+            </div>
+
             <button type="submit" class="btn btn-yellow-glow fs-6">
                 <i class="bi bi-check-circle-fill me-2"></i> Finalizar Cadastro e Entrar
             </button>

@@ -31,6 +31,10 @@ class Usuario(AbstractUser):
     estado = models.CharField(max_length=2, blank=True)
     
     foto_perfil = models.ImageField(upload_to='perfis/', blank=True, null=True)
+    aceita_whatsapp_comunidade = models.BooleanField(
+        default=False,
+        help_text="Aceita receber informações e novidades de vaquejadas no WhatsApp"
+    )
 
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)

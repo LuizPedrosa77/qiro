@@ -30,7 +30,11 @@ from eventos.models import Evento
 from senhas.models import Categoria, SenhaInscricao
 from competidores.models import Animal
 from financeiro.models import Transacao
-from senhas.webhooks import disparar_webhook_n8n, disparar_webhook_recuperacao_senha
+from senhas.webhooks import (
+    disparar_webhook_cadastro_cliente,
+    disparar_webhook_n8n,
+    disparar_webhook_recuperacao_senha,
+)
 from auditoria.models import AuditoriaLog
 
 logger = logging.getLogger(__name__)
@@ -523,6 +527,7 @@ def cliente_cadastro(request):
         username = cpf_clean if cpf_clean else f"user_{email.split('@')[0]}"
 
         # Criação do usuário
+        aceita_whatsapp = request.POST.get('aceita_whatsapp_comunidade') == 'on'
         user = Usuario.objects.create(
             username=username,
             first_name=nome,
@@ -537,12 +542,16 @@ def cliente_cadastro(request):
             bairro=bairro,
             cidade=cidade,
             estado=estado,
+            aceita_whatsapp_comunidade=aceita_whatsapp,
             papel=Usuario.Papel.COMPETIDOR
         )
         user.set_password(senha)
         if foto_arquivo:
             user.foto_perfil.save(foto_arquivo.name, foto_arquivo, save=False)
         user.save()
+
+        # Dispara evento para n8n (WhatsApp de boas-vindas / comunidade)
+        disparar_webhook_cadastro_cliente(user)
 
         # Autentica e loga automaticamente
         login(request, user, backend='contas.backends.EmailOrCPFBackend')
