@@ -1,520 +1,68 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QIRO — O Portal Oficial das Vaquejadas do Brasil</title>
-    
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Google Fonts Montserrat -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="QIRO — tecnologia para vaquejadas, inscrições e senhas online.">
+    <title>QIRO — Tecnologia e tradição na palma da sua mão</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    
-    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/qiro-design.css">
-
     <style>
-        :root {
-            --qiro-bg: #0D1612;
-            --qiro-dark-header: #080E0B;
-            --qiro-card-bg: #14241B;
-            --qiro-card-inner: #0B130F;
-            --qiro-border: #233C2D;
-            --qiro-yellow: #EAB308;
-            --qiro-yellow-hover: #FACC15;
-            --qiro-blue-btn: #0284C7;
-            --qiro-green-btn: #16A34A;
-            --qiro-text-main: #F3F4F6;
-            --qiro-text-muted: #9CA3AF;
-        }
-
-        body {
-            font-family: 'Montserrat', sans-serif;
-            background-color: var(--qiro-bg);
-            color: var(--qiro-text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* ──── TOPBAR OFICIAL ──── */
-        .topbar-qiro {
-            background-color: var(--qiro-dark-header);
-            border-bottom: 1px solid var(--qiro-border);
-            padding: 0.65rem 1.5rem;
-        }
-
-        .nav-link-custom {
-            color: #D1D5DB;
-            text-decoration: none;
-            font-size: 0.82rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            padding: 0.4rem 0.8rem;
-            transition: color 0.2s ease;
-        }
-
-        .nav-link-custom:hover {
-            color: var(--qiro-yellow);
-        }
-
-        .btn-top-login {
-            background-color: var(--qiro-blue-btn);
-            color: #FFF;
-            font-size: 0.8rem;
-            font-weight: 700;
-            padding: 0.45rem 1.3rem;
-            border-radius: 6px;
-            text-decoration: none;
-            transition: opacity 0.2s;
-            border: none;
-        }
-        .btn-top-login:hover {
-            opacity: 0.9;
-            color: #FFF;
-        }
-
-        .btn-top-cadastro {
-            background-color: var(--qiro-green-btn);
-            color: #FFF;
-            font-size: 0.8rem;
-            font-weight: 700;
-            padding: 0.45rem 1.3rem;
-            border-radius: 6px;
-            text-decoration: none;
-            transition: opacity 0.2s;
-            border: none;
-        }
-        .btn-top-cadastro:hover {
-            opacity: 0.9;
-            color: #FFF;
-        }
-
-        /* ──── HERO CENTRAL (MOCKUP IMAGEM 1) ──── */
-        .hero-section {
-            padding: 2.5rem 1rem 1.5rem;
-            text-align: center;
-        }
-
-        .hero-logo-badge {
-            width: 86px;
-            height: 86px;
-            margin: 0 auto 1.25rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: radial-gradient(circle, #1E382A 0%, #0F1F17 100%);
-            border: 2px solid var(--qiro-yellow);
-            border-radius: 18px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.4);
-        }
-
-        .hero-title {
-            font-size: 1.15rem;
-            font-weight: 800;
-            letter-spacing: 1.2px;
-            color: #FFFFFF;
-            text-transform: uppercase;
-            margin-bottom: 1.25rem;
-        }
-
-        /* Botões Pílula dos Estados */
-        .state-pills-container {
-            display: flex;
-            justify-content: center;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            margin-bottom: 2.2rem;
-        }
-
-        .btn-state-pill {
-            background-color: #17281F;
-            color: #D1D5DB;
-            border: 1px solid var(--qiro-border);
-            padding: 0.35rem 0.9rem;
-            font-size: 0.75rem;
-            font-weight: 800;
-            border-radius: 6px;
-            text-decoration: none;
-            transition: all 0.2s ease;
-        }
-
-        .btn-state-pill:hover, .btn-state-pill.active {
-            background-color: var(--qiro-yellow);
-            color: #000;
-            border-color: var(--qiro-yellow);
-        }
-
-        /* ──── CARDS DAS 3 VAQUEJADAS (VITRINE) ──── */
-        .card-vaquejada-destaque {
-            background-color: var(--qiro-card-bg);
-            border: 1px solid var(--qiro-border);
-            border-radius: 12px;
-            overflow: hidden;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.2s ease, border-color 0.2s ease;
-            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
-        }
-
-        .card-vaquejada-destaque:hover {
-            transform: translateY(-4px);
-            border-color: var(--qiro-yellow);
-        }
-
-        .card-poster-thumb {
-            height: 130px;
-            background-color: #0E1A14;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            border-bottom: 1px solid var(--qiro-border);
-            background-size: cover;
-            background-position: center;
-        }
-
-        .badge-data-poster {
-            background-color: rgba(0,0,0,0.85);
-            border: 1px solid var(--qiro-yellow);
-            color: #FFF;
-            padding: 0.35rem 0.75rem;
-            border-radius: 6px;
-            text-align: center;
-        }
-
-        .badge-data-poster .dias {
-            font-size: 1.1rem;
-            font-weight: 900;
-            line-height: 1;
-            color: var(--qiro-yellow);
-        }
-
-        .badge-data-poster .mes-ano {
-            font-size: 0.65rem;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
-
-        .card-body-content {
-            padding: 1rem;
-            display: flex;
-            flex-direction: column;
-            flex-grow: 1;
-            text-align: left;
-        }
-
-        .card-event-name {
-            font-size: 0.95rem;
-            font-weight: 800;
-            color: #FFF;
-            margin-bottom: 0.25rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .card-park-location {
-            font-size: 0.75rem;
-            color: var(--qiro-text-muted);
-            margin-bottom: 0.75rem;
-        }
-
-        .card-premio-badge {
-            background-color: #0E1A14;
-            border: 1px solid #1E382A;
-            color: var(--qiro-yellow);
-            font-weight: 800;
-            font-size: 0.8rem;
-            padding: 0.35rem 0.6rem;
-            border-radius: 6px;
-            margin-bottom: 0.75rem;
-            display: inline-block;
-        }
-
-        .card-aviso-encerramento {
-            font-size: 0.7rem;
-            color: var(--qiro-yellow);
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 0.85rem;
-        }
-
-        .btn-comprar-card {
-            background-color: var(--qiro-yellow);
-            color: #000;
-            font-size: 0.82rem;
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 0.65rem;
-            border-radius: 6px;
-            text-align: center;
-            text-decoration: none;
-            display: block;
-            margin-top: auto;
-            border: none;
-            transition: background-color 0.2s ease;
-        }
-
-        .btn-comprar-card:hover {
-            background-color: var(--qiro-yellow-hover);
-            color: #000;
-        }
-
-        /* Botão "Mais Vaquejadas" */
-        .btn-mais-vaquejadas {
-            background-color: var(--qiro-green-btn);
-            color: #FFF;
-            font-size: 0.88rem;
-            font-weight: 800;
-            padding: 0.65rem 2.2rem;
-            border-radius: 6px;
-            text-decoration: none;
-            display: inline-block;
-            transition: opacity 0.2s;
-        }
-        .btn-mais-vaquejadas:hover {
-            opacity: 0.9;
-            color: #FFF;
-        }
-
-        /* ──── RODAPÉ (FOOTER) ──── */
-        .footer-qiro {
-            margin-top: auto;
-            background-color: var(--qiro-dark-header);
-            border-top: 1px solid var(--qiro-border);
-            padding: 1.5rem 1rem;
-        }
-
-        .btn-area-restrita {
-            background-color: var(--qiro-yellow);
-            color: #000;
-            font-size: 0.78rem;
-            font-weight: 800;
-            padding: 0.45rem 1.1rem;
-            border-radius: 6px;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            transition: all 0.2s;
-        }
-        .btn-area-restrita:hover {
-            background-color: var(--qiro-yellow-hover);
-            color: #000;
-        }
-
-        .footer-link {
-            color: #9CA3AF;
-            text-decoration: none;
-            font-size: 0.75rem;
-            transition: color 0.2s;
-        }
-        .footer-link:hover {
-            color: #FFF;
-        }
+        :root { --qiro-bg:#0d1612; --qiro-header:#080e0b; --qiro-surface:#14241b; --qiro-surface-2:#0f1b15; --qiro-border:#294534; --qiro-text:#f4f5f3; --qiro-muted:#9ca9a0; --qiro-accent:#eab308; --qiro-accent-hover:#facc15; --qiro-action:#168447; }
+        * { box-sizing: border-box; }
+        body { min-height:100vh; margin:0; display:flex; flex-direction:column; color:var(--qiro-text); background:var(--qiro-bg); font-family:'Montserrat',sans-serif; }
+        .site-header { background:var(--qiro-header); border-bottom:1px solid var(--qiro-border); }
+        .brand { display:inline-flex; align-items:center; gap:.55rem; color:#fff; text-decoration:none; font-size:1.45rem; font-weight:900; letter-spacing:-.08em; }
+        .brand-mark { width:32px; height:29px; color:#bcb9b5; }
+        .nav-link-qiro { padding:.45rem .7rem; color:#cad2cd; font-size:.78rem; font-weight:800; letter-spacing:.04em; text-decoration:none; text-transform:uppercase; transition:color .2s ease; }
+        .nav-link-qiro:hover, .nav-link-qiro.active { color:var(--qiro-accent); }
+        .btn-login, .btn-register, .btn-restricted { border:0; border-radius:.4rem; padding:.55rem 1rem; font-size:.78rem; font-weight:800; text-decoration:none; white-space:nowrap; }
+        .btn-login { color:#fff; background:#167eb4; } .btn-register { color:#fff; background:var(--qiro-action); }
+        .btn-login:hover, .btn-register:hover { color:#fff; filter:brightness(1.1); }
+        .page-main { width:min(1140px,100%); margin:0 auto; padding:2.5rem 1rem 3.5rem; }
+        .hero { text-align:center; }
+        .hero-mark { width:84px; height:84px; display:grid; place-items:center; margin:0 auto 1.15rem; color:var(--qiro-accent); background:radial-gradient(circle,#1e382a,#0f1f17); border:2px solid var(--qiro-accent); border-radius:1.15rem; box-shadow:0 8px 24px rgb(0 0 0 / 25%); }
+        .hero-mark svg { width:52px; height:43px; } .hero h1 { margin-bottom:1.25rem; font-size:1.1rem; font-weight:900; letter-spacing:.1em; }
+        .state-filters { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem; margin-bottom:2.4rem; }
+        .state-filter { padding:.4rem .9rem; color:#d2d8d4; background:#17281f; border:1px solid var(--qiro-border); border-radius:.4rem; font-size:.73rem; font-weight:800; text-decoration:none; transition:all .2s ease; }
+        .state-filter:hover, .state-filter.active { color:#111; background:var(--qiro-accent); border-color:var(--qiro-accent); }
+        .event-card { height:100%; display:flex; flex-direction:column; overflow:hidden; background:var(--qiro-surface); border:1px solid var(--qiro-border); border-radius:.75rem; box-shadow:0 8px 18px rgb(0 0 0 / 25%); transition:transform .2s ease,border-color .2s ease; }
+        .event-card:hover { transform:translateY(-4px); border-color:var(--qiro-accent); }
+        .event-art { min-height:148px; display:grid; place-items:center; padding:1rem; background-color:var(--qiro-surface-2); background-position:center; background-size:cover; border-bottom:1px solid var(--qiro-border); }
+        .event-date { padding:.45rem .75rem; color:#fff; background:rgb(0 0 0 / 78%); border:1px solid var(--qiro-accent); border-radius:.4rem; text-align:center; }
+        .event-date strong { display:block; color:var(--qiro-accent); font-size:1.1rem; line-height:1; } .event-date small { font-size:.64rem; font-weight:800; text-transform:uppercase; }
+        .event-body { display:flex; flex:1; flex-direction:column; padding:1rem; } .event-title { margin-bottom:.3rem; overflow:hidden; font-size:.95rem; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
+        .event-location, .event-deadline { color:var(--qiro-muted); font-size:.73rem; } .event-location { margin-bottom:.85rem; }
+        .event-prize { align-self:flex-start; margin-bottom:.8rem; padding:.35rem .55rem; color:var(--qiro-accent); background:#0e1a14; border:1px solid #1e382a; border-radius:.35rem; font-size:.76rem; font-weight:800; }
+        .event-deadline { margin-bottom:.9rem; color:var(--qiro-accent); font-weight:700; text-transform:uppercase; }
+        .btn-buy { margin-top:auto; padding:.65rem; color:#111; background:var(--qiro-accent); border-radius:.4rem; font-size:.78rem; font-weight:900; letter-spacing:.04em; text-align:center; text-decoration:none; } .btn-buy:hover { color:#111; background:var(--qiro-accent-hover); }
+        .btn-more { display:inline-block; padding:.65rem 2.1rem; color:#fff; background:var(--qiro-action); border-radius:.4rem; font-size:.85rem; font-weight:800; text-decoration:none; } .btn-more:hover { color:#fff; filter:brightness(1.1); }
+        .site-footer { margin-top:auto; padding:1.35rem 1rem; background:var(--qiro-header); border-top:1px solid var(--qiro-border); }
+        .btn-restricted { display:inline-flex; align-items:center; gap:.4rem; color:#111; background:var(--qiro-accent); } .btn-restricted:hover { color:#111; background:var(--qiro-accent-hover); }
+        .footer-link { color:var(--qiro-muted); font-size:.73rem; text-decoration:none; } .footer-link:hover { color:#fff; }
+        .modal-content { color:var(--qiro-text); background:var(--qiro-surface); border:1px solid var(--qiro-border); }
+        @media (max-width:767.98px) { .page-main { padding-top:1.75rem; } .brand { font-size:1.3rem; } .hero h1 { font-size:.95rem; } }
     </style>
 </head>
 <body>
-
-    <!-- ──────────────── TOPBAR OFICIAL ──────────────── -->
-    <header class="topbar-qiro">
-        <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-3">
-            
-            <!-- Logo Qiro -->
-            <a href="/" class="d-flex align-items-center text-decoration-none text-white gap-2">
-                <svg viewBox="0 0 100 80" style="width: 32px; height: 28px;" fill="#BCB9B5">
-                    <path d="M75 10 C70 5, 55 12, 45 22 C40 27, 30 25, 25 35 C20 45, 22 55, 18 65 C17 68, 14 72, 12 75 L20 75 C24 68, 26 58, 28 50 C35 48, 45 52, 55 45 C65 38, 70 28, 75 22 C78 18, 82 15, 80 12 Z" />
-                    <path d="M55 45 L62 75 L70 75 L62 48 L75 48 L85 75 L93 75 L80 40 C75 35, 68 40, 55 45 Z" />
-                </svg>
-                <span class="fs-4 fw-black tracking-tight" style="letter-spacing: -1.5px;">qiro</span>
-            </a>
-
-            <!-- Menu de Links Centrais -->
-            <nav class="d-none d-md-flex align-items-center gap-2">
-                <a href="/" class="nav-link-custom text-warning">Início</a>
-                <a href="#" class="nav-link-custom" data-bs-toggle="modal" data-bs-target="#modalQuemSomos">Quem Somos</a>
-                <a href="/vaquejadas/" class="nav-link-custom">Vaquejada</a>
-                <a href="/cliente/secretaria/" class="nav-link-custom">Comprar Senha</a>
-            </nav>
-
-            <!-- Ações Direitas (Login / Cadastro ou Usuário Logado) -->
-            <div class="d-flex align-items-center gap-2">
-                {% if user.is_authenticated %}
-                    <span class="small text-secondary me-2 d-none d-sm-inline">
-                        Olá, <strong class="text-white">{{ user.first_name|default:user.username }}</strong>
-                    </span>
-                    <a href="/cliente/secretaria/" class="btn btn-sm btn-outline-warning fw-bold">
-                        <i class="bi bi-person-fill me-1"></i> Minha Secretaria
-                    </a>
-                    <a href="/cliente/logout/" class="btn btn-sm btn-outline-danger" title="Sair">
-                        <i class="bi bi-box-arrow-right"></i>
-                    </a>
-                {% else %}
-                    <a href="/cliente/login/" class="btn-top-login">Login</a>
-                    <a href="/cliente/cadastro/" class="btn-top-cadastro">Cadastrar</a>
-                {% endif %}
-            </div>
-
+    <header class="site-header">
+        <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-3 px-3 px-lg-4 py-2">
+            <a class="brand" href="{% url 'tela_inicial' %}" aria-label="QIRO início"><svg class="brand-mark" viewBox="0 0 100 80" aria-hidden="true"><path fill="currentColor" d="M75 10C70 5 55 12 45 22c-5 5-15 3-20 13-5 10-3 20-7 30-1 3-4 7-6 10h8c4-7 6-17 8-25 7-2 17 2 27-5 10-7 15-17 20-23 3-4 7-7 5-10Z"/><path fill="currentColor" d="m55 45 7 30h8l-8-27h13l10 27h8L80 40c-5-5-12 0-25 5Z"/></svg><span>qiro</span></a>
+            <nav class="d-none d-md-flex align-items-center gap-1" aria-label="Navegação principal"><a class="nav-link-qiro active" href="{% url 'tela_inicial' %}">Início</a><a class="nav-link-qiro" href="#quem-somos">Quem somos</a><a class="nav-link-qiro" href="{% url 'lista_vaquejadas' %}">Vaquejadas</a><a class="nav-link-qiro" href="{% url 'cliente_secretaria' %}">Comprar senha</a></nav>
+            <div class="d-flex align-items-center gap-2">{% if user.is_authenticated %}<span class="small text-secondary d-none d-lg-inline">Olá, <strong class="text-white">{{ user.first_name|default:user.username }}</strong></span><a class="btn-login" href="{% url 'cliente_secretaria' %}"><i class="bi bi-person-fill me-1"></i>Minha secretaria</a><a class="btn btn-sm btn-outline-danger" href="{% url 'cliente_logout' %}" title="Sair"><i class="bi bi-box-arrow-right"></i></a>{% else %}<a class="btn-login" href="{% url 'cliente_login' %}">Entrar</a><a class="btn-register" href="{% url 'cliente_cadastro' %}">Cadastrar</a>{% endif %}</div>
         </div>
     </header>
-
-    <!-- ──────────────── ALERTS DE MENSAGENS ──────────────── -->
-    {% if messages %}
-    <div class="container mt-3">
-        {% for message in messages %}
-        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show bg-dark border-secondary text-white py-2" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <!-- ──────────────── HERO CENTRAL (BASEADO NA 1ª FOTO) ──────────────── -->
-    <main class="hero-section container">
-        
-        <!-- Brasão / Logo Qiro Central -->
-        <div class="hero-logo-badge">
-            <svg viewBox="0 0 100 80" style="width: 50px; height: 42px;" fill="#EAB308">
-                <path d="M75 10 C70 5, 55 12, 45 22 C40 27, 30 25, 25 35 C20 45, 22 55, 18 65 C17 68, 14 72, 12 75 L20 75 C24 68, 26 58, 28 50 C35 48, 45 52, 55 45 C65 38, 70 28, 75 22 C78 18, 82 15, 80 12 Z" />
-                <path d="M55 45 L62 75 L70 75 L62 48 L75 48 L85 75 L93 75 L80 40 C75 35, 68 40, 55 45 Z" />
-            </svg>
-        </div>
-
-        <!-- Título Central -->
-        <h1 class="hero-title">QUAL O ESTADO DA VAQUEJADA?</h1>
-
-        <!-- Seletor de Estados (Pílulas) -->
-        <div class="state-pills-container">
-            {% for uf in estados_principais %}
-            <a href="/vaquejadas/?estado={{ uf }}" class="btn-state-pill {% if estado_selecionado == uf %}active{% endif %}">
-                {{ uf }}
-            </a>
-            {% endfor %}
-            <a href="/vaquejadas/" class="btn-state-pill {% if not estado_selecionado or estado_selecionado == 'TODOS' %}active{% endif %}">
-                TODOS ESTADOS
-            </a>
-        </div>
-
-        <!-- ──────────────── 3 CARDS EM DESTAQUE ──────────────── -->
-        <div class="row row-cols-1 row-cols-md-3 g-4 mb-4 justify-content-center">
-            {% for ev in eventos_destaque %}
-            <div class="col">
-                <div class="card-vaquejada-destaque">
-                    <!-- Topo do Card / Miniatura Cartaz -->
-                    <div class="card-poster-thumb">
-                        <div class="badge-data-poster">
-                            <div class="dias">{{ ev.data_inicio|date:"d" }} A {{ ev.data_fim|date:"d" }}</div>
-                            <div class="mes-ano">{{ ev.data_inicio|date:"M / Y" }}</div>
-                        </div>
-                    </div>
-
-                    <!-- Conteúdo do Card -->
-                    <div class="card-body-content">
-                        <h2 class="card-event-name" title="{{ ev.nome }}">{{ ev.nome }}</h2>
-                        <div class="card-park-location">
-                            <i class="bi bi-geo-alt-fill text-warning me-1"></i>
-                            {{ ev.parque.nome }} • {{ ev.parque.cidade }}/{{ ev.parque.estado }}
-                        </div>
-
-                        <div class="card-premio-badge">
-                            <i class="bi bi-trophy-fill me-1"></i> R$ {{ ev.premiacao_total|floatformat:2 }} EM PRÊMIOS
-                        </div>
-
-                        <div class="card-aviso-encerramento">
-                            <i class="bi bi-clock-history me-1"></i> Vendas encerra no dia {{ ev.data_fim|date:"d/m" }} às 20:00
-                        </div>
-
-                        <a href="/cliente/comprar/?evento={{ ev.id }}" class="btn-comprar-card">
-                            COMPRAR SENHA
-                        </a>
-                    </div>
-                </div>
-            </div>
-            {% empty %}
-            <div class="col-12 py-5 text-secondary">
-                <i class="bi bi-calendar-x fs-1 d-block mb-2 text-warning"></i>
-                Nenhuma vaquejada aberta no momento para este estado.
-                <div class="mt-2">
-                    <a href="/vaquejadas/" class="btn btn-sm btn-outline-warning">Ver todos os estados</a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-        <!-- Botão Mais Vaquejadas -->
-        <div class="text-center my-3">
-            <a href="/vaquejadas/" class="btn-mais-vaquejadas">
-                Mais vaquejadas
-            </a>
-        </div>
-
+    {% if messages %}<div class="container mt-3">{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button></div>{% endfor %}</div>{% endif %}
+    <main class="page-main">
+        <section class="hero" aria-labelledby="hero-title"><div class="hero-mark" aria-hidden="true"><svg viewBox="0 0 100 80"><path fill="currentColor" d="M75 10C70 5 55 12 45 22c-5 5-15 3-20 13-5 10-3 20-7 30-1 3-4 7-6 10h8c4-7 6-17 8-25 7-2 17 2 27-5 10-7 15-17 20-23 3-4 7-7 5-10Z"/><path fill="currentColor" d="m55 45 7 30h8l-8-27h13l10 27h8L80 40c-5-5-12 0-25 5Z"/></svg></div><h1 id="hero-title">QUAL O ESTADO DA VAQUEJADA?</h1><div class="state-filters" aria-label="Filtrar por estado">{% for uf in estados_principais %}<a class="state-filter {% if estado_selecionado == uf %}active{% endif %}" href="?estado={{ uf }}">{{ uf }}</a>{% endfor %}<a class="state-filter {% if not estado_selecionado or estado_selecionado == 'TODOS' %}active{% endif %}" href="{% url 'tela_inicial' %}">TODOS OS ESTADOS</a></div></section>
+        <section aria-label="Vaquejadas em destaque"><div class="row row-cols-1 row-cols-md-3 g-4 justify-content-center">{% for ev in eventos_destaque %}<div class="col"><article class="event-card"><div class="event-art" {% if ev.cartaz %}style="background-image:linear-gradient(rgb(0 0 0 / 20%),rgb(0 0 0 / 45%)),url('{{ ev.cartaz.url }}')"{% elif ev.banner_url %}style="background-image:linear-gradient(rgb(0 0 0 / 20%),rgb(0 0 0 / 45%)),url('{{ ev.banner_url }}')"{% endif %}><div class="event-date"><strong>{{ ev.data_inicio|date:'d' }} A {{ ev.data_fim|date:'d' }}</strong><small>{{ ev.data_inicio|date:'M / Y' }}</small></div></div><div class="event-body"><h2 class="event-title" title="{{ ev.nome }}">{{ ev.nome }}</h2><div class="event-location"><i class="bi bi-geo-alt-fill text-warning me-1"></i>{{ ev.parque.nome }} · {{ ev.parque.cidade }}/{{ ev.parque.estado }}</div><div class="event-prize"><i class="bi bi-trophy-fill me-1"></i>R$ {{ ev.premiacao_total|floatformat:2 }} em prêmios</div><div class="event-deadline"><i class="bi bi-clock-history me-1"></i>Inscrições abertas</div><a class="btn-buy" href="{% url 'cliente_comprar' %}?evento={{ ev.id }}">Comprar senha</a></div></article></div>{% empty %}<div class="col-12 py-5 text-center text-secondary"><i class="bi bi-calendar-x fs-1 d-block mb-2 text-warning"></i>Nenhuma vaquejada aberta para este filtro.</div>{% endfor %}</div><div class="text-center mt-4"><a class="btn-more" href="{% url 'lista_vaquejadas' %}">Mais vaquejadas</a></div></section>
     </main>
-
-    <!-- ──────────────── RODAPÉ OFICIAL (MOCKUP IMAGEM 1) ──────────────── -->
-    <footer class="footer-qiro">
-        <div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
-            
-            <!-- Botão Acesso Restrito ao Parque (Em destaque oposto) -->
-            <div>
-                <a href="/equipe/login/" class="btn-area-restrita">
-                    <i class="bi bi-lock-fill"></i> Área restrita ao Parque
-                </a>
-            </div>
-
-            <!-- Links Institucionais -->
-            <div class="d-flex flex-wrap justify-content-center gap-3">
-                <a href="#" class="footer-link" data-bs-toggle="modal" data-bs-target="#modalQuemSomos">Quem somos</a>
-                <a href="#" class="footer-link" onclick="alert('QIRO: Compre sua senha online, escolha o dia e número da sua corrida e acompanhe a pista ao vivo!')">Como funciona</a>
-                <a href="#" class="footer-link" onclick="alert('Privacidade dos dados 100% protegida conforme a LGPD.')">Política de privacidade</a>
-                <a href="#" class="footer-link" onclick="alert('Cancelamentos aceitos conforme o regulamento da ABVAQ e termos de cada parque.')">Política de cancelamentos e reembolso</a>
-            </div>
-
-            <!-- Copyright -->
-            <div class="text-secondary small text-center text-md-end">
-                © 2026 QIRO. Todos os direitos reservados.
-            </div>
-
-        </div>
-    </footer>
-
-    <!-- ──────────────── MODAL QUEM SOMOS ──────────────── -->
-    <div class="modal fade" id="modalQuemSomos" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content bg-dark border-secondary text-white p-3">
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title fw-bold text-warning">
-                        <i class="bi bi-shield-check me-2"></i> Quem Somos — QIRO
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-secondary small">
-                    <p class="text-white">
-                        O <strong>QIRO</strong> nasceu com a missão de unir a tecnologia moderna e a tradição centenária da vaquejada nordestina na palma da sua mão.
-                    </p>
-                    <p>
-                        Desenvolvido especificamente para vaqueiros, criadores e promotores de eventos, o QIRO elimina filas de secretaria, garante transparência total na compra de senhas numeradas e disponibiliza o placar e o julgamento dos bois em tempo real.
-                    </p>
-                    <div class="p-2.5 rounded bg-black border border-secondary text-warning fw-semibold text-center mt-3">
-                        Tecnologia e tradição na palma da sua mão.
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Bootstrap 5 JS -->
+    <footer class="site-footer" id="quem-somos"><div class="container d-flex flex-column flex-md-row align-items-center justify-content-between gap-3"><a class="btn-restricted" href="{% url 'equipe_login' %}"><i class="bi bi-lock-fill"></i>Área restrita ao parque</a><div class="d-flex flex-wrap justify-content-center gap-3"><a class="footer-link" href="#quem-somos">Quem somos</a><a class="footer-link" href="#como-funciona">Como funciona</a><a class="footer-link" href="#privacidade">Política de privacidade</a></div><span class="text-secondary small text-center">© {% now 'Y' %} QIRO. Todos os direitos reservados.</span></div></footer>
+    <div class="modal fade" id="modalQuemSomos" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content p-3"><div class="modal-header border-0"><h2 class="modal-title fs-5 text-warning"><i class="bi bi-shield-check me-2"></i>Quem somos</h2><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button></div><div class="modal-body"><p>O <strong>QIRO</strong> une tecnologia e tradição para simplificar a organização das vaquejadas.</p><p class="text-secondary mb-0">Compre senhas, acompanhe inscrições e tenha mais transparência em cada etapa do evento.</p></div></div></div></div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
