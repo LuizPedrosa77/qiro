@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="pt-br" data-theme="black">
 <head>
@@ -361,10 +362,7 @@
     <!-- BARRA SUPERIOR MOBILE -->
     <div class="mobile-bar d-none align-items-center justify-content-between p-3 border-bottom" style="background:var(--bg-sidebar); border-color:var(--border-line)!important;">
         <a href="/cliente/secretaria/" class="brand mb-0 ms-0">
-            <span class="brand-mark" style="width:38px; height:38px; font-size:18px;">
-                <i class="bi bi-trophy-fill"></i>
-            </span>
-            <span class="brand-word">QIRO</span>
+            <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" style="width:120px; max-height:42px; object-fit:contain;">
         </a>
         <button class="btn btn-client-soft" data-bs-toggle="offcanvas" data-bs-target="#clientMenu">
             <i class="bi bi-list fs-5"></i>
@@ -377,13 +375,7 @@
         <!-- SIDEBAR DESKTOP -->
         <aside class="client-sidebar">
             <a href="/cliente/secretaria/" class="brand">
-                <span class="brand-mark">
-                    <i class="bi bi-trophy-fill"></i>
-                </span>
-                <span class="brand-word">
-                    QIRO<br>
-                    <small style="font:600 11px 'DM Sans'; letter-spacing:.09em; opacity: 0.8;">ÁREA DO VAQUEIRO</small>
-                </span>
+                <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO — Área do vaqueiro" style="width:150px; max-height:52px; object-fit:contain;">
             </a>
 
             <div class="client-profile d-flex align-items-center gap-3">
@@ -428,7 +420,7 @@
     <!-- MENU OFFCANVAS MOBILE -->
     <div class="offcanvas offcanvas-start" tabindex="-1" id="clientMenu" style="width:310px; background:var(--bg-sidebar); color:var(--text-body);">
         <div class="offcanvas-header border-bottom" style="border-color: var(--border-line) !important;">
-            <span class="brand-word">QIRO</span>
+            <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" style="width:120px; max-height:42px; object-fit:contain;">
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
         <div class="offcanvas-body">

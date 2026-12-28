@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -95,11 +96,7 @@
             
             <!-- Logo Qiro -->
             <a href="/equipe/hub/" class="d-flex align-items-center text-decoration-none text-white gap-2">
-                <svg viewBox="0 0 100 80" class="d-inline-block" style="width: 32px; height: 28px;" fill="#BCB9B5">
-                    <path d="M75 10 C70 5, 55 12, 45 22 C40 27, 30 25, 25 35 C20 45, 22 55, 18 65 C17 68, 14 72, 12 75 L20 75 C24 68, 26 58, 28 50 C35 48, 45 52, 55 45 C65 38, 70 28, 75 22 C78 18, 82 15, 80 12 Z" />
-                    <path d="M55 45 L62 75 L70 75 L62 48 L75 48 L85 75 L93 75 L80 40 C75 35, 68 40, 55 45 Z" />
-                </svg>
-                <span class="fs-4 fw-black tracking-tight" style="letter-spacing: -1px;">qiro</span>
+                <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" class="d-inline-block" style="width: 112px; height: auto; max-height: 42px; object-fit: contain;">
                 <span class="badge bg-warning text-black fw-bold text-uppercase" style="font-size: 0.65rem;">Área Restrita</span>
             </a>
 
