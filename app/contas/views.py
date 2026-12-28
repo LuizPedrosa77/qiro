@@ -45,8 +45,8 @@ def tela_inicial(request):
     Tela Inicial QIRO (Conforme Imagem 1 do Usuário).
     - Topbar com Início, Quem Somos, Vaquejada, Comprar Senha e botões destacados Login / Cadastrar.
     - Seletor de Estado no Centro: AL, BA, CE, PE, RN, SE e TODOS ESTADOS.
-    - Vitrine com exatamente 3 vaquejadas em destaque.
-    - Botão verde 'Mais vaquejadas' levando para o catálogo completo.
+    - Vitrine com todas as vaquejadas públicas ativas (inscrições ou em andamento).
+    - Botão/menus levando para o catálogo completo.
     - Rodapé com botão destacado 'Área restrita ao Parque'.
     """
     estado_filtro = request.GET.get('estado', '').strip().upper()
@@ -64,15 +64,16 @@ def tela_inicial(request):
     if estado_filtro and estado_filtro != 'TODOS':
         eventos_qs = eventos_qs.filter(parque__estado=estado_filtro)
 
-    # A página pública de referência exibe um único evento em destaque.
-    evento_destaque = eventos_qs.first()
+    # A página inicial deve refletir todos os eventos públicos ativos do gerenciamento.
+    # Rascunhos e encerrados permanecem apenas no painel interno.
+    eventos_destaque = eventos_qs
     estados_principais = ['AL', 'BA', 'CE', 'PE', 'RN', 'SE']
 
     return render(request, 'home.html', {
-        'evento_destaque': evento_destaque,
+        'eventos_destaque': eventos_destaque,
         'estados_principais': estados_principais,
         'estado_selecionado': estado_filtro,
-        'total_vaquejadas': Evento.objects.filter(status__in=[Evento.Status.INSCRICOES, Evento.Status.EM_ANDAMENTO]).count(),
+        'total_vaquejadas': eventos_qs.count(),
     })
 
 
