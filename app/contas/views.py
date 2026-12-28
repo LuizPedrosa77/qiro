@@ -11,7 +11,7 @@ from django.core.mail import send_mail
 from django.contrib.sessions.models import Session
 from django.core.exceptions import ValidationError
 from django.contrib.auth.hashers import make_password, check_password
-from django.db.models import Q
+from django.db.models import Q, Prefetch
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -53,7 +53,13 @@ def tela_inicial(request):
 
     eventos_qs = Evento.objects.filter(
         status__in=[Evento.Status.INSCRICOES, Evento.Status.EM_ANDAMENTO]
-    ).select_related('parque').prefetch_related('categorias').order_by('data_inicio')
+    ).select_related('parque').prefetch_related(
+        Prefetch(
+            'categorias',
+            queryset=Categoria.objects.filter(ativo=True).order_by('ordem_apresentacao', 'nome_exibicao'),
+            to_attr='categorias_ativas',
+        )
+    ).order_by('data_inicio')
 
     if estado_filtro and estado_filtro != 'TODOS':
         eventos_qs = eventos_qs.filter(parque__estado=estado_filtro)

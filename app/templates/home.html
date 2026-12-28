@@ -51,6 +51,14 @@
         .event-info { padding: 13px 15px 14px; }
         .event-title { margin: 0 0 7px; color: var(--orange); font-size: 12px; font-weight: 700; }
         .event-period, .event-place { margin: 0 0 3px; color: var(--ink); font-size: 9px; }
+        .event-place i { color: var(--orange); }
+        .event-prize { padding: 7px 15px; color: var(--orange); background: #e5d1b6; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 10px; }
+        .event-config { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+        .config-badge { padding: 3px 5px; color: #69533b; background: #f7eee2; border: 1px solid #d6c0a3; border-radius: 3px; font-size: 7px; font-weight: 700; }
+        .config-badge.status { color: #fff; background: var(--orange); border-color: var(--orange); }
+        .category-list { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 8px; color: #6b5744; font-size: 7px; line-height: 1.5; }
+        .category-list strong { width: 100%; font-size: 8px; }
+        .category-list span { padding: 2px 4px; background: #e5d1b6; border-radius: 3px; }
         .closing { padding: 10px 12px 8px; color: #fff; background: var(--card-muted); text-align: center; }
         .closing-label { display: block; margin-bottom: 5px; color: #604e3a; font-size: 7px; letter-spacing: .06em; text-transform: uppercase; }
         .countdown { display: flex; justify-content: center; gap: 3px; }
@@ -105,7 +113,15 @@
                 <div class="event-poster" {% if evento_destaque.cartaz %}style="background-image:url('{{ evento_destaque.cartaz.url }}')"{% elif evento_destaque.banner_url %}style="background-image:url('{{ evento_destaque.banner_url }}')"{% endif %}>
                     {% if not evento_destaque.cartaz and not evento_destaque.banner_url %}<div class="event-poster-placeholder"><svg viewBox="0 0 100 80"><path fill="currentColor" d="M75 10C70 5 55 12 45 22c-5 5-15 3-20 13-5 10-3 20-7 30-1 3-4 7-6 10h8c4-7 6-17 8-25 7-2 17 2 27-5 10-7 15-17 20-23 3-4 7-7 5-10Z"/><path fill="currentColor" d="m55 45 7 30h8l-8-27h13l10 27h8L80 40c-5-5-12 0-25 5Z"/></svg></div>{% endif %}
                 </div>
-                <div class="event-info"><h1 class="event-title">{{ evento_destaque.nome }}</h1><p class="event-period">De {{ evento_destaque.data_inicio|date:'d' }} a {{ evento_destaque.data_fim|date:'d' }} de {{ evento_destaque.data_inicio|date:'F' }} de {{ evento_destaque.data_inicio|date:'Y' }}</p><p class="event-place">{{ evento_destaque.parque.cidade }}-{{ evento_destaque.parque.estado }}</p></div>
+                <div class="event-info">
+                    <h1 class="event-title">{{ evento_destaque.nome }}{% if evento_destaque.edicao %} — {{ evento_destaque.edicao }}{% endif %}</h1>
+                    <p class="event-period">De {{ evento_destaque.data_inicio|date:'d' }} a {{ evento_destaque.data_fim|date:'d' }} de {{ evento_destaque.data_inicio|date:'F' }} de {{ evento_destaque.data_inicio|date:'Y' }}</p>
+                    <p class="event-place"><i class="bi bi-geo-alt-fill me-1"></i>{{ evento_destaque.parque.nome }} · {{ evento_destaque.parque.cidade }}-{{ evento_destaque.parque.estado }}</p>
+                    {% if evento_destaque.circuito_chancela %}<p class="event-place"><i class="bi bi-award-fill me-1"></i>{{ evento_destaque.circuito_chancela }}</p>{% endif %}
+                    <div class="event-config"><span class="config-badge status">{{ evento_destaque.get_status_display }}</span>{% if evento_destaque.exige_gta %}<span class="config-badge">GTA obrigatória</span>{% endif %}{% if evento_destaque.permite_casadinha %}<span class="config-badge">Casadinha disponível</span>{% endif %}</div>
+                    {% if evento_destaque.categorias_ativas %}<div class="category-list"><strong>Categorias abertas:</strong>{% for categoria in evento_destaque.categorias_ativas %}<span>{{ categoria.nome_exibicao }} · R$ {{ categoria.valor_senha|floatformat:2 }}</span>{% endfor %}</div>{% endif %}
+                </div>
+                <div class="event-prize"><i class="bi bi-trophy-fill me-1"></i>Premiação: <strong>R$ {{ evento_destaque.premiacao_total|floatformat:2 }}</strong></div>
                 <div class="closing"><span class="closing-label">Encerramento das vendas</span><div class="countdown" data-deadline="{{ evento_destaque.data_fim|date:'Y-m-d' }}T20:00:00"><div class="count-box"><span data-unit="days">--</span><small>dias</small></div><div class="count-box"><span data-unit="hours">--</span><small>horas</small></div><div class="count-box"><span data-unit="minutes">--</span><small>min</small></div><div class="count-box"><span data-unit="seconds">--</span><small>seg</small></div></div><span class="closing-date">{{ evento_destaque.data_fim|date:'d/m/Y' }} 20:00:00</span></div>
                 <a class="buy-button" href="{% url 'cliente_comprar' %}?evento={{ evento_destaque.id }}">Comprar</a>
             </article>
