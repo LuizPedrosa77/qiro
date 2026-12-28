@@ -58,11 +58,12 @@ def tela_inicial(request):
     if estado_filtro and estado_filtro != 'TODOS':
         eventos_qs = eventos_qs.filter(parque__estado=estado_filtro)
 
-    eventos_destaque = eventos_qs[:3]
+    # A página pública de referência exibe um único evento em destaque.
+    evento_destaque = eventos_qs.first()
     estados_principais = ['AL', 'BA', 'CE', 'PE', 'RN', 'SE']
 
     return render(request, 'home.html', {
-        'eventos_destaque': eventos_destaque,
+        'evento_destaque': evento_destaque,
         'estados_principais': estados_principais,
         'estado_selecionado': estado_filtro,
         'total_vaquejadas': Evento.objects.filter(status__in=[Evento.Status.INSCRICOES, Evento.Status.EM_ANDAMENTO]).count(),
