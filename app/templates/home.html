@@ -12,15 +12,15 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
         :root {
-            --page: #f4f2ee;
-            --nav: #eadbc7;
-            --card: #edddc7;
-            --card-muted: #b39b7e;
-            --orange: #b97000;
-            --footer: #b5a184;
-            --ink: #3b2d22;
-            --muted: #716354;
-            --line: #d8c3a8;
+            --page: #FBFBFB;
+            --nav: #D1D0CF;
+            --card: #FBFBFB;
+            --card-muted: #ADA8A1;
+            --orange: #1D3326;
+            --footer: #122118;
+            --ink: #122118;
+            --muted: #ADA8A1;
+            --line: #D1D0CF;
         }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--page); color: var(--ink); font-family: 'Montserrat', sans-serif; }
@@ -47,11 +47,11 @@
         .search { display: flex; width: 155px; height: 21px; overflow: hidden; background: #f7f2ec; border: 1px solid #e0d2bf; border-radius: 4px; }
         .search input { width: 100%; min-width: 0; padding: 0 8px; color: var(--ink); background: transparent; border: 0; outline: 0; font-size: 8px; }
         .search button { width: 25px; padding: 0; color: var(--muted); background: transparent; border: 0; }
-        .main-content { flex: 1; padding: 32px 0 54px; background-image: linear-gradient(rgb(244 242 238 / 91%), rgb(244 242 238 / 91%)), url("{% static 'images/qiro/patterns/qiro-pattern-01.png' %}"); background-size: auto, 360px; }
+        .main-content { flex: 1; padding: 32px 0 54px; background-image: linear-gradient(rgb(251 251 251 / 91%), rgb(251 251 251 / 91%)), url("{% static 'images/qiro/patterns/qiro-pattern-01.png' %}"); background-size: auto, 360px; }
         .events-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
         .event-card { width: 100%; max-width: 360px; margin: 0 auto; overflow: hidden; background: var(--card); border-radius: 11px; box-shadow: 0 6px 13px rgb(73 52 28 / 18%); }
         .event-poster { height: 121px; display: grid; place-items: center; background: #d2c2ad; background-position: center; background-size: cover; }
-        .event-poster-placeholder { width: 75px; height: 52px; display: grid; place-items: center; color: var(--orange); background: rgb(244 242 238 / 75%); border: 1px solid rgb(185 112 0 / 50%); border-radius: 8px; }
+        .event-poster-placeholder { width: 75px; height: 52px; display: grid; place-items: center; color: var(--orange); background: rgb(251 251 251 / 78%); border: 1px solid rgb(29 51 38 / 50%); border-radius: 8px; }
         .event-poster-placeholder svg { width: 42px; height: 35px; }
         .event-info { padding: 13px 15px 14px; }
         .event-title { margin: 0 0 7px; color: var(--orange); font-size: 15px; font-weight: 700; }
