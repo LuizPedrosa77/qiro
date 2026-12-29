@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/qiro-design.css">
+    <script src="{% static 'js/qiro-theme.js' %}"></script>
 
     <style>
         :root {
@@ -345,7 +346,7 @@
         <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-3">
             
             <a href="/" class="d-flex align-items-center text-decoration-none text-white gap-2">
-                <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" style="width: 125px; height: auto; max-height: 42px; object-fit: contain;">
+                <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" class="qiro-logo-light" style="width: 125px; height: auto; max-height: 42px; object-fit: contain;"><img src="{% static 'images/qiro/logos/qiro-logo-horizontal-white.png' %}" alt="QIRO" class="qiro-logo-dark" style="width: 125px; height: auto; max-height: 42px; object-fit: contain;">
                 <span class="fs-4 fw-black tracking-tight" style="letter-spacing: -1.5px;">qiro</span>
             </a>
 
@@ -383,7 +384,7 @@
         
         <!-- Brasão / Logo Qiro Central -->
         <div class="catalog-logo-badge">
-            <img src="{% static 'images/qiro/logos/qiro-simbolo.png' %}" alt="QIRO" style="width: 56px; height: 48px; object-fit: contain;">
+            <img src="{% static 'images/qiro/logos/qiro-simbolo.png' %}" alt="QIRO" class="qiro-logo-light" style="width: 56px; height: 48px; object-fit: contain;"><img src="{% static 'images/qiro/logos/qiro-simbolo-white.png' %}" alt="QIRO" class="qiro-logo-dark" style="width: 56px; height: 48px; object-fit: contain;">
         </div>
 
         <h1 class="catalog-title">VAQUEJADAS</h1>

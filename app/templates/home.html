@@ -22,6 +22,17 @@
             --muted: #ADA8A1;
             --line: #D1D0CF;
         }
+        html[data-theme="black"], html[data-theme="dark"] {
+            --page: #122118;
+            --nav: #1D3326;
+            --card: #1D3326;
+            --card-muted: #1D3326;
+            --orange: #D1D0CF;
+            --footer: #122118;
+            --ink: #FBFBFB;
+            --muted: #ADA8A1;
+            --line: #ADA8A1;
+        }
         * { box-sizing: border-box; }
         body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--page); color: var(--ink); font-family: 'Montserrat', sans-serif; }
         a { color: inherit; }
@@ -31,12 +42,18 @@
         .brand-lockup { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
         .brand-mark { width: 45px; height: 43px; color: var(--orange); }
         .brand-logo { width: 250px; height: auto; max-height: 86px; object-fit: contain; }
+        .qiro-logo-light { display: block; }
+        .qiro-logo-dark { display: none; }
+        html[data-theme="black"] .qiro-logo-light, html[data-theme="dark"] .qiro-logo-light { display: none !important; }
+        html[data-theme="black"] .qiro-logo-dark, html[data-theme="dark"] .qiro-logo-dark { display: block !important; }
         .footer-logo { width: 175px; filter: brightness(.55) sepia(.15); }
         .social-logo { width: 34px; height: 34px; object-fit: contain; filter: brightness(.45) sepia(.2); }
         .brand-name { color: var(--orange); font-size: 25px; font-weight: 800; letter-spacing: -.08em; line-height: 1; }
         .brand-name small { display: block; margin-top: 3px; color: #b6a18a; font-size: 7px; font-weight: 700; letter-spacing: .08em; text-align: center; }
         .account-area { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
         .account-actions { display: flex; align-items: center; gap: 14px; color: var(--orange); font-size: 14px; }
+        .theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; color: var(--orange); background: transparent; border: 1px solid var(--line); border-radius: 50%; cursor: pointer; font-size: 16px; }
+        .theme-toggle:hover { color: #FBFBFB; background: var(--orange); }
         .restricted { padding: 10px 18px; color: #fff; background: var(--orange); border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: .07em; text-decoration: none; text-transform: uppercase; }
         .account-link { color: var(--orange); text-decoration: none; }
         .account-link:hover, .menu-link:hover { color: #754900; }
@@ -90,6 +107,11 @@
         .footer-social { display: flex; gap: 10px; font-size: 15px; }
         .copyright { margin-top: 32px; color: #ADA8A1; font-size: 11px; text-align: center; }
         .help-bubble { position: fixed; right: 18px; bottom: 18px; padding: 11px 14px; color: var(--orange); background: #FBFBFB; border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 2px 7px rgb(0 0 0 / 12%); font-size: 10px; font-weight: 700; text-align: center; text-decoration: none; text-transform: uppercase; }
+        html[data-theme="black"] .event-prize, html[data-theme="dark"] .event-prize { background: #122118; }
+        html[data-theme="black"] .category-list span, html[data-theme="dark"] .category-list span { background: #122118; }
+        html[data-theme="black"] .config-badge, html[data-theme="dark"] .config-badge { color: #FBFBFB; background: #122118; }
+        html[data-theme="black"] .search, html[data-theme="dark"] .search { background: #1D3326; }
+        html[data-theme="black"] .help-bubble, html[data-theme="dark"] .help-bubble { color: #122118; background: #FBFBFB; }
         @media (max-width: 900px) { .events-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 700px) { .site-shell { width: min(100% - 24px, 480px); } .brand-logo { width: 180px; max-height: 64px; } .events-grid { grid-template-columns: 1fr; } .top-row { align-items: center; } .account-area { gap: 6px; } .account-actions { flex-wrap: wrap; justify-content: flex-end; font-size: 11px; } .restricted { padding: 8px 11px; font-size: 9px; } .secondary-links { display: none; } .menu-bar { gap: 10px; } .menu-links { gap: 9px; } .menu-link { font-size: 8px; } .search { width: 125px; } .about-grid { grid-template-columns: 1fr; gap: 18px; } .about-title { font-size: 19px; } .about-copy { font-size: 12px; } .footer-grid { grid-template-columns: 1fr 1fr; gap: 20px; } .footer-brand { grid-column: 1 / -1; } }
         @media (max-width: 390px) { .top-row { flex-direction: column; align-items: stretch; } .account-area { align-items: flex-start; } .account-actions { justify-content: flex-start; } .menu-links { gap: 6px; } .menu-link { font-size: 6px; } .search { width: 88px; } }
@@ -100,10 +122,11 @@
         <div class="site-shell">
             <div class="top-row">
                 <a class="brand-lockup" href="{% url 'tela_inicial' %}" aria-label="QIRO início">
-                    <img class="brand-logo" src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO">
+                    <img class="brand-logo qiro-logo-light" src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO">
+                    <img class="brand-logo qiro-logo-dark" src="{% static 'images/qiro/logos/qiro-logo-horizontal-white.png' %}" alt="QIRO">
                 </a>
                 <div class="account-area">
-                    <div class="account-actions"><a class="restricted" href="{% url 'equipe_login' %}"><i class="bi bi-lock-fill me-1"></i>Área restrita ao parque</a><span aria-hidden="true">⚙</span><span aria-hidden="true">♟</span>{% if user.is_authenticated %}<span>Olá, {{ user.first_name|default:user.username }}</span><a class="account-link" href="{% url 'cliente_logout' %}" title="Sair"><i class="bi bi-box-arrow-right"></i></a>{% else %}<a class="account-link" href="{% url 'cliente_login' %}">Entrar <i class="bi bi-box-arrow-in-right"></i></a>{% endif %}</div>
+                    <div class="account-actions"><a class="restricted" href="{% url 'equipe_login' %}"><i class="bi bi-lock-fill me-1"></i>Área restrita ao parque</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Alternar tema" title="Alternar tema"><i class="bi bi-moon-stars-fill"></i></button>{% if user.is_authenticated %}<span>Olá, {{ user.first_name|default:user.username }}</span><a class="account-link" href="{% url 'cliente_logout' %}" title="Sair"><i class="bi bi-box-arrow-right"></i></a>{% else %}<a class="account-link" href="{% url 'cliente_login' %}">Entrar <i class="bi bi-box-arrow-in-right"></i></a>{% endif %}</div>
                     <div class="secondary-links"><a class="account-link" href="#quem-somos">Quem somos</a><a class="account-link" href="#como-contratar">Como contratar?</a></div>
                 </div>
             </div>
@@ -139,8 +162,9 @@
 
     <section class="about-section" id="quem-somos"><div class="site-shell about-grid"><div><h2 class="about-title">A Vaquejada tem evoluído rapidamente,<br>crescendo e se desenvolvendo a galope!</h2><p class="about-copy">Para acompanhar essa evolução e agilizar o processo de efetivação de inscrições dos competidores nas provas de vaquejada, criamos o QIRO, um serviço que utiliza o que existe de mais avançado em tecnologia digital para entregar resultados satisfatórios na realização de senhas antecipadas via internet.</p><p class="about-copy">Somos especializados em tecnologia em vaquejada, o que nos credencia a oferecer um serviço de qualidade, disponibilizando uma assistência permanente com agilidade e pontualidade.</p><p class="about-copy">Foque na preparação da tropa, invista no seu treinamento para botar boi no chão e deixe a senha em nossas mãos.</p></div><a class="contact-callout text-white text-decoration-none" href="https://wa.me/5583991332890" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><span><small>Descubra o que podemos fazer pela sua vaquejada!</small><strong>Vamos agendar<br>uma conversa?</strong></span></a></div></section>
 
-    <footer class="site-footer"><div class="site-shell"><div class="footer-grid"><div class="footer-brand"><a class="brand-lockup" href="{% url 'tela_inicial' %}"><img class="brand-logo footer-logo" src="{% static 'images/qiro/logos/qiro-logo-slogan.png' %}" alt="QIRO — Tecnologia e tradição na palma da sua mão"></a></div><div><h2 class="footer-heading">Menu</h2><a class="footer-link" href="{% url 'lista_vaquejadas' %}">Vaquejadas</a><a class="footer-link" href="#como-funciona">Como funciona?</a><a class="footer-link" href="#duvidas">Dúvidas frequentes</a></div><div><h2 class="footer-heading">Redes sociais</h2><div class="footer-social"><a href="https://instagram.com" aria-label="Instagram"><img class="social-logo" src="{% static 'images/qiro/logos/qiro-logo-social.png' %}" alt="QIRO nas redes sociais"></a><a href="https://wa.me/5583991332890" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a></div></div></div><div class="copyright">© {% now 'Y' %} QIRO. Todos os direitos reservados.</div></div></footer>
+    <footer class="site-footer"><div class="site-shell"><div class="footer-grid"><div class="footer-brand"><a class="brand-lockup" href="{% url 'tela_inicial' %}"><img class="brand-logo footer-logo qiro-logo-light" src="{% static 'images/qiro/logos/qiro-logo-slogan.png' %}" alt="QIRO — Tecnologia e tradição na palma da sua mão"><img class="brand-logo footer-logo qiro-logo-dark" src="{% static 'images/qiro/logos/qiro-logo-slogan-white.png' %}" alt="QIRO — Tecnologia e tradição na palma da sua mão"></a></div><div><h2 class="footer-heading">Menu</h2><a class="footer-link" href="{% url 'lista_vaquejadas' %}">Vaquejadas</a><a class="footer-link" href="#como-funciona">Como funciona?</a><a class="footer-link" href="#duvidas">Dúvidas frequentes</a></div><div><h2 class="footer-heading">Redes sociais</h2><div class="footer-social"><a href="https://instagram.com" aria-label="Instagram"><img class="social-logo qiro-logo-light" src="{% static 'images/qiro/logos/qiro-logo-social.png' %}" alt="QIRO nas redes sociais"><img class="social-logo qiro-logo-dark" src="{% static 'images/qiro/logos/qiro-logo-social-white.png' %}" alt="QIRO nas redes sociais"></a><a href="https://wa.me/5583991332890" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a></div></div></div><div class="copyright">© {% now 'Y' %} QIRO. Todos os direitos reservados.</div></div></footer>
     <a class="help-bubble" href="https://wa.me/5583991332890" target="_blank" rel="noopener">Precisando<br>de ajuda? <i class="bi bi-whatsapp"></i></a>
+    <script src="{% static 'js/qiro-theme.js' %}"></script>
     <script>
         (() => { document.querySelectorAll('[data-deadline]').forEach((countdown) => { const update = () => { const end = new Date(countdown.dataset.deadline).getTime(); let diff = Math.max(0, end - Date.now()); const values = { days: Math.floor(diff / 86400000) }; diff %= 86400000; values.hours = Math.floor(diff / 3600000); diff %= 3600000; values.minutes = Math.floor(diff / 60000); values.seconds = Math.floor((diff % 60000) / 1000); Object.entries(values).forEach(([unit, value]) => { const element = countdown.querySelector(`[data-unit="${unit}"]`); if (element) element.textContent = String(value).padStart(2, '0'); }); }; update(); setInterval(update, 1000); }); })();
     </script>

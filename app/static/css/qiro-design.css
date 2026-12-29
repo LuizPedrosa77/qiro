@@ -8,38 +8,46 @@
 :root,
 html[data-theme="black"],
 html[data-theme="dark"] {
-  --qiro-ink: #0D0D0D;
-  --qiro-panel: #161616;
-  --qiro-panel-raised: #1E1E1E;
-  --qiro-paper: #FFFFFF;
-  --qiro-sand: #A0AEC0;
-  --qiro-muted: #9CA3AF;
-  --qiro-line: rgba(255, 255, 255, 0.12);
-  --qiro-gold: #D4A017;
-  --qiro-gold-light: #F5C842;
-  --qiro-green: #00FC00;
+  --qiro-ink: #122118;
+  --qiro-panel: #1D3326;
+  --qiro-panel-raised: #1D3326;
+  --qiro-paper: #FBFBFB;
+  --qiro-sand: #ADA8A1;
+  --qiro-muted: #ADA8A1;
+  --qiro-line: rgba(173, 168, 161, 0.28);
+  --qiro-gold: #ADA8A1;
+  --qiro-gold-light: #D1D0CF;
+  --qiro-green: #1D3326;
   --qiro-red: #DC3545;
   --qiro-btn-text: #000000;
-  --qiro-input-bg: #111827;
-  --qiro-input-border: #2D3748;
+  --qiro-input-bg: #122118;
+  --qiro-input-border: #ADA8A1;
 }
+
+/* Logos oficiais alternadas automaticamente pelo tema salvo no navegador. */
+.qiro-logo-light { display: block; }
+.qiro-logo-dark { display: none; }
+html[data-theme="black"] .qiro-logo-light,
+html[data-theme="dark"] .qiro-logo-light { display: none !important; }
+html[data-theme="black"] .qiro-logo-dark,
+html[data-theme="dark"] .qiro-logo-dark { display: block !important; }
 
 /* ── 2. PALETA LIGHT (Branco com Marrom Coureiro de Vaquejada) ── */
 html[data-theme="light"] {
-  --qiro-ink: #F8F5F0;
-  --qiro-panel: #FFFFFF;
-  --qiro-panel-raised: #F4EEE5;
-  --qiro-paper: #352318;
-  --qiro-sand: #695240;
-  --qiro-muted: #796453;
-  --qiro-line: rgba(112, 68, 31, 0.18);
-  --qiro-gold: #70441F;
-  --qiro-gold-light: #8B5428;
-  --qiro-green: #2E7D32;
+  --qiro-ink: #FBFBFB;
+  --qiro-panel: #FBFBFB;
+  --qiro-panel-raised: #D1D0CF;
+  --qiro-paper: #122118;
+  --qiro-sand: #ADA8A1;
+  --qiro-muted: #ADA8A1;
+  --qiro-line: rgba(18, 33, 24, 0.16);
+  --qiro-gold: #1D3326;
+  --qiro-gold-light: #1D3326;
+  --qiro-green: #1D3326;
   --qiro-red: #DC2626;
   --qiro-btn-text: #FFFFFF;
-  --qiro-input-bg: #FFFFFF;
-  --qiro-input-border: rgba(112, 68, 31, 0.22);
+  --qiro-input-bg: #FBFBFB;
+  --qiro-input-border: #D1D0CF;
 }
 
 body {

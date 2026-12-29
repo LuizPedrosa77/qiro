@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Barlow+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/qiro-design.css">
+    <script src="{% static 'js/qiro-theme.js' %}"></script>
 
     <!-- Inicialização Instantânea do Tema Sem Flash -->
     <script>
@@ -362,7 +363,7 @@
     <!-- BARRA SUPERIOR MOBILE -->
     <div class="mobile-bar d-none align-items-center justify-content-between p-3 border-bottom" style="background:var(--bg-sidebar); border-color:var(--border-line)!important;">
         <a href="/cliente/secretaria/" class="brand mb-0 ms-0">
-            <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" style="width:120px; max-height:42px; object-fit:contain;">
+            <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" class="qiro-logo-light" style="width:120px; max-height:42px; object-fit:contain;"><img src="{% static 'images/qiro/logos/qiro-logo-horizontal-white.png' %}" alt="QIRO" class="qiro-logo-dark" style="width:120px; max-height:42px; object-fit:contain;">
         </a>
         <button class="btn btn-client-soft" data-bs-toggle="offcanvas" data-bs-target="#clientMenu">
             <i class="bi bi-list fs-5"></i>
@@ -375,7 +376,7 @@
         <!-- SIDEBAR DESKTOP -->
         <aside class="client-sidebar">
             <a href="/cliente/secretaria/" class="brand">
-                <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO — Área do vaqueiro" style="width:150px; max-height:52px; object-fit:contain;">
+                <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO — Área do vaqueiro" class="qiro-logo-light" style="width:150px; max-height:52px; object-fit:contain;"><img src="{% static 'images/qiro/logos/qiro-logo-horizontal-white.png' %}" alt="QIRO — Área do vaqueiro" class="qiro-logo-dark" style="width:150px; max-height:52px; object-fit:contain;">
             </a>
 
             <div class="client-profile d-flex align-items-center gap-3">
@@ -420,7 +421,7 @@
     <!-- MENU OFFCANVAS MOBILE -->
     <div class="offcanvas offcanvas-start" tabindex="-1" id="clientMenu" style="width:310px; background:var(--bg-sidebar); color:var(--text-body);">
         <div class="offcanvas-header border-bottom" style="border-color: var(--border-line) !important;">
-            <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" style="width:120px; max-height:42px; object-fit:contain;">
+            <img src="{% static 'images/qiro/logos/qiro-logo-horizontal.png' %}" alt="QIRO" class="qiro-logo-light" style="width:120px; max-height:42px; object-fit:contain;"><img src="{% static 'images/qiro/logos/qiro-logo-horizontal-white.png' %}" alt="QIRO" class="qiro-logo-dark" style="width:120px; max-height:42px; object-fit:contain;">
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
         </div>
         <div class="offcanvas-body">
