@@ -77,17 +77,19 @@
     }
     .conjunto-info-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        grid-template-columns: 1fr;
+        gap: 0;
     }
     .conjunto-info-field {
         min-width: 0;
-        padding: 11px 13px;
-        border: 1px solid rgba(255,255,255,.14);
-        border-radius: 10px;
-        background: rgba(0,0,0,.28);
+        padding: 10px 0;
+        border: 0;
+        border-bottom: 1px solid rgba(255,255,255,.12);
+        border-radius: 0;
+        background: transparent;
     }
     .conjunto-info-field-wide { grid-column: 1 / -1; }
+    .conjunto-info-field:last-child { border-bottom: 0; }
     .conjunto-info-label {
         display: block;
         margin-bottom: 4px;
@@ -106,11 +108,11 @@
     }
     .conjunto-info-value.primary { font-size: 1.35rem; text-transform: uppercase; }
     .conjunto-info-detail { color: #aeb8b1; font-size: .75rem; margin-top: 3px; }
+    .conjunto-senha { white-space: nowrap; font-size: clamp(2rem, 4vw, 3rem) !important; }
     .conjunto-pista-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.14); }
     .conjunto-julgamento-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(234,179,8,.30); }
 
     @media (max-width: 520px) {
-        .conjunto-info-grid { grid-template-columns: 1fr; }
         .conjunto-info-field-wide { grid-column: auto; }
         .conjunto-unified-header, .conjunto-unified-body { padding-left: 14px; padding-right: 14px; }
     }
@@ -330,8 +332,8 @@
                             </div>
                         </div>
                     </div>
-                    <div class="text-end">
-                        <span class="fs-1 fw-black text-qiro-yellow lh-1" id="cardNumeroSenha">Senha 3026</span>
+                    <div class="text-end ms-auto">
+                        <span class="conjunto-senha fw-black text-qiro-yellow lh-1" id="cardNumeroSenha">Senha 3026</span>
                     </div>
                 </div>
             </div>
