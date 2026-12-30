@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}QIRO — Cabine de Locução Oficial{% endblock %}
 
@@ -46,8 +47,8 @@
 
     /* Recipiente do Cartão do Conjunto Atual (Coluna 1) */
     .card-conjunto-atual {
-        background: #132219;
-        border: 2px solid #0284C7;
+        background: #929292;
+        border: 2px solid #1aa9e8;
         border-top: none;
         border-radius: 0 0 14px 14px;
         box-shadow: 0 10px 30px rgba(0,0,0,0.6);
@@ -61,7 +62,7 @@
     /* Cartão único do conjunto: todas as informações ficam no mesmo dossiê visual. */
     .conjunto-unified-header {
         padding: 18px 20px 16px;
-        background: linear-gradient(135deg, #0b1811 0%, #162b20 100%);
+        background: #929292;
         border-bottom: 1px solid rgba(255,255,255,.14);
     }
     .conjunto-boi-icone {
@@ -73,7 +74,7 @@
     }
     .conjunto-unified-body {
         padding: 18px 20px 20px;
-        background: #132219;
+        background: #929292;
     }
     .conjunto-info-grid {
         display: grid;
@@ -93,7 +94,7 @@
     .conjunto-info-label {
         display: block;
         margin-bottom: 4px;
-        color: #aeb8b1;
+        color: #fff;
         font-size: .68rem;
         font-weight: 800;
         letter-spacing: .06em;
@@ -119,22 +120,38 @@
 
     /* Cartões dos Próximos Conjuntos (Coluna 2 - Estilo Imagem 2) */
     .card-proximo-conjunto {
-        background: #132219;
-        border: 1.5px solid rgba(2, 132, 199, 0.4);
-        border-radius: 12px;
+        background: #929292;
+        border: 1.5px solid rgba(255,255,255,.5);
+        border-radius: 18px;
         padding: 14px 16px;
         transition: all 0.2s ease;
         cursor: pointer;
     }
     .card-proximo-conjunto:hover {
         border-color: #EAB308;
-        background: #182B20;
+        background: #a2a2a2;
         transform: translateY(-2px);
         box-shadow: 0 6px 18px rgba(0,0,0,0.5);
     }
     .card-proximo-conjunto.active-deck {
         border-color: #EAB308 !important;
-        background: rgba(234, 179, 8, 0.12) !important;
+        background: #a2a2a2 !important;
+    }
+
+    .boi-imagem-passada {
+        display: block;
+        width: 58px;
+        height: 38px;
+        object-fit: contain;
+        margin: 0 auto;
+        mix-blend-mode: multiply;
+    }
+    .mini-boi-imagem {
+        width: 30px;
+        height: 22px;
+        object-fit: contain;
+        vertical-align: middle;
+        mix-blend-mode: multiply;
     }
 
     /* Cards de Julgamento Físicos (V Verde, R Amarelo, X Vermelho Limpo) */
@@ -299,7 +316,7 @@
         <!-- Faixa Azul: Conjunto Atual (Imagem 2) -->
         <div class="faixa-coluna-header">
             <div class="d-flex align-items-center gap-2">
-                <span class="fs-5">🎙️</span> Conjunto Atual na Pista
+                <span class="fs-5">🎙️</span> Conjunto Atual
             </div>
             <!-- Controles de Arraste / Próximo -->
             <div class="d-flex align-items-center gap-1">
@@ -743,6 +760,7 @@
     // DADOS INICIAIS DO BARALHO PASSADOS PELO BACKEND DJANGO
     // ═══════════════════════════════════════════════════════════════════════
     const cartoes = {{ cartoes_json|safe }};
+    const BOI_IMAGE_URL = "{% static 'images/qiro/boi-vaquejada.png' %}";
     let currentIndex = {{ indice_inicial }};
     let currentBoiSelecionado = 1;
 
@@ -883,10 +901,7 @@
                 <div class="col-4">
                     <div class="boi-passada-slot ${isActive} ${slotClass}" onclick="selecionarBoi(${num})">
                         ${overlayIcon}
-                        <!-- Ícone Clássico do Boi de Vaquejada -->
-                        <svg viewBox="0 0 64 48" style="width: 38px; height: 26px;" fill="currentColor" class="text-white opacity-75">
-                            <path d="M12 18 C10 12, 4 10, 2 8 C6 14, 8 18, 10 24 L6 38 L12 38 L16 28 L38 28 L42 38 L48 38 L44 22 C48 18, 52 16, 56 12 C54 14, 48 18, 44 22 L40 18 C30 16, 20 16, 12 18 Z" />
-                        </svg>
+                        <img class="boi-imagem-passada" src="${BOI_IMAGE_URL}" alt="Boi da passada">
                         <div class="fw-black text-warning mt-1" style="font-size: 0.72rem;">Boi #${num}</div>
                         <div class="text-white small" style="font-size: 0.68rem;">${statusLabel}</div>
                     </div>
@@ -941,7 +956,7 @@
                         checkText = '↺ Retorno';
                     }
                 }
-                boisHtml += `<span class="badge ${checkBadge} px-1.5 py-0.5" style="font-size: 0.62rem;">${checkText}</span> `;
+                boisHtml += `<span class="badge ${checkBadge} px-1.5 py-0.5 d-inline-flex align-items-center gap-1" style="font-size: 0.62rem;"><img class="mini-boi-imagem" src="${BOI_IMAGE_URL}" alt="Boi ${b}">${checkText}</span> `;
             }
 
             html += `
