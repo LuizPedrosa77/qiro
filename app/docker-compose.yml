@@ -51,7 +51,7 @@ services:
           - node.role == manager
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.qiro_web.rule=Host(`qiro.testedev.online`)"
+        - "traefik.http.routers.qiro_web.rule=Host(`qiro.com.br`) || Host(`www.qiro.com.br`)"
         - "traefik.http.routers.qiro_web.entrypoints=websecure"
         - "traefik.http.routers.qiro_web.priority=1"
         - "traefik.http.routers.qiro_web.tls.certresolver=le"
