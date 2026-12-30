@@ -206,7 +206,7 @@ def _enviar_email_recuperacao(usuario, corpo):
         enviados = send_mail(
             subject='QIRO — Recuperação de Senha',
             message=corpo,
-            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@qiro.testedev.online'),
+            from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@qiro.com.br'),
             recipient_list=[usuario.email],
             fail_silently=False,
         )

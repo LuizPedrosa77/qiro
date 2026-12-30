@@ -39,7 +39,7 @@ services:
       - "EMAIL_USE_SSL=${EMAIL_USE_SSL:-False}"
       - "EMAIL_TIMEOUT=${EMAIL_TIMEOUT:-15}"
       - "DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL:-}"
-      - "PUBLIC_APP_URL=${PUBLIC_APP_URL:-https://qiro.testedev.online}"
+      - "PUBLIC_APP_URL=${PUBLIC_APP_URL:-https://qiro.com.br}"
     networks:
       - traefik_public
       - digital_network

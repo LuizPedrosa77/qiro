@@ -18,6 +18,10 @@ DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 't')
 ALLOWED_HOSTS = ['*']
 
 CSRF_TRUSTED_ORIGINS = [
+    'https://qiro.com.br',
+    'http://qiro.com.br',
+    'https://www.qiro.com.br',
+    'http://www.qiro.com.br',
     'https://*.qiro.com.br',
     'http://*.qiro.com.br',
     'https://*.ngrok-free.app',
@@ -225,10 +229,10 @@ if EMAIL_BACKEND == 'django.core.mail.backends.smtp.EmailBackend':
 
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', '').strip() or (
     f'QIRO <{EMAIL_HOST_USER}>' if EMAIL_HOST_USER
-    else 'QIRO Vaquejada <noreply@qiro.testedev.online>'
+    else 'QIRO Vaquejada <noreply@qiro.com.br>'
 )
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', '900'))
-PUBLIC_APP_URL = os.getenv('PUBLIC_APP_URL', '').rstrip('/')
+PUBLIC_APP_URL = os.getenv('PUBLIC_APP_URL', 'https://qiro.com.br').rstrip('/')
 PASSWORD_RESET_RATE_LIMIT = int(os.getenv('PASSWORD_RESET_RATE_LIMIT', '3'))
 PASSWORD_RESET_RATE_WINDOW = int(
     os.getenv('PASSWORD_RESET_RATE_WINDOW', '900'))
