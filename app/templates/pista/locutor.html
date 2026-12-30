@@ -332,121 +332,7 @@
 
         <!-- O Cartão Principal (Dossiê Completo + Bois + Julgamento) -->
         <div class="card-conjunto-atual text-white" id="activeLocutorCard">
-            <!-- Dossiê único: categoria, senha e todos os participantes na mesma caixa. -->
-            <div class="conjunto-unified-header">
-                <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
-                    <div class="d-flex align-items-center gap-3">
-                        <svg class="conjunto-boi-icone" viewBox="0 0 64 64" aria-hidden="true">
-                            <path fill="currentColor" d="M13 18c4-7 13-10 21-7 4 1 7 4 9 7l7-5 2 3-6 8c1 5-1 10-5 13l6 11h-6l-6-8c-3 1-6 2-10 1l-5 8H14l4-11c-5-3-8-8-8-13H5V9h4l4 5zm10 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm19 4c2 0 4-1 5-3l-5-1v4z"/>
-                        </svg>
-                        <div>
-                            <div class="fs-5 fw-bold">Categoria: <span class="text-info fw-black" id="cardCategoria">Aberta</span></div>
-                            <div class="d-flex flex-wrap align-items-center gap-1.5 mt-1">
-                                <span class="badge bg-warning text-dark fw-bold" id="cardStatusBadge">NA PISTA</span>
-                                <span class="badge bg-dark border border-secondary text-secondary" id="cardDiaCorrida">Quinta-feira</span>
-                                <span class="badge bg-dark border border-warning text-warning" id="cardRodizioBadge">Rodízio #1</span>
-                                <span class="badge bg-warning text-dark fw-bold d-none" id="cardBoiTvBadge">📺 TV</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="text-end ms-auto">
-                        <span class="conjunto-senha fw-black text-qiro-yellow lh-1" id="cardNumeroSenha">Senha 3026</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="conjunto-unified-body">
-                <div class="conjunto-info-grid">
-                    <div class="conjunto-info-field conjunto-info-field-wide">
-                        <span class="conjunto-info-label">Vaqueiro puxador <span class="text-secondary fw-normal" id="cardPuxadorOrigem">Caruaru - PE</span></span>
-                        <div class="conjunto-info-value primary" id="cardVaqueiroPuxador">KLEBER LEITE</div>
-                    </div>
-                    <div class="conjunto-info-field">
-                        <span class="conjunto-info-label">Cavalo puxador</span>
-                        <div class="conjunto-info-value text-qiro-yellow" id="cardCavaloPuxador">Jeck Yease</div>
-                        <div class="conjunto-info-detail" id="cardCavaloPuxadorDetalhes">Quarto de Milha &bull; Alazão</div>
-                    </div>
-                    <div class="conjunto-info-field">
-                        <span class="conjunto-info-label">Cavalo esteireiro</span>
-                        <div class="conjunto-info-value text-info" id="cardCavaloEsteira">King</div>
-                        <div class="conjunto-info-detail" id="cardCavaloEsteiraDetalhes">Quarto de Milha &bull; Castanho</div>
-                    </div>
-                    <div class="conjunto-info-field conjunto-info-field-wide">
-                        <span class="conjunto-info-label">Esteireiro <span class="text-secondary fw-normal" id="cardEsteiraOrigem">Arapiraca - AL</span></span>
-                        <div class="conjunto-info-value" id="cardVaqueiroEsteireiro">MATHEUS LEONARDO</div>
-                    </div>
-                    <div class="conjunto-info-field conjunto-info-field-wide d-flex justify-content-between align-items-center gap-2 flex-wrap">
-                        <span class="conjunto-info-label mb-0">Representação / haras</span>
-                        <span class="fw-bold text-warning fs-6 text-end" id="cardRepresentacao">Super Copa de Vaquejada — Geral</span>
-                    </div>
-                </div>
-
-            <!-- Linha 5: Bois da Passada (Ícones do Boi com Checkmark - Imagem 2) -->
-            <div class="conjunto-pista-section">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small fw-bold text-secondary text-uppercase" style="font-size: 0.72rem;">
-                        Bois da Passada (Clique no boi para julgar):
-                    </span>
-                    <span class="badge bg-success fs-6 fw-black px-3 py-1 rounded-pill" id="cardTotalPontosBadge">0 Pts</span>
-                </div>
-
-                <div class="row g-2" id="cardBoisPassadaContainer">
-                    <!-- Gerado dinamicamente no JS com os bois da imagem 2 -->
-                </div>
-            </div>
-
-            <!-- Linha 6: Os 3 Cards Oficiais de Julgamento do Locutor (✔, R, ❌) -->
-            <div class="conjunto-julgamento-section">
-                <div class="text-secondary small fw-bold text-uppercase mb-2 text-center" style="font-size: 0.72rem;">
-                    🎯 Julgamento do Locutor: <span id="labelBoiJulgamento" class="badge bg-warning text-dark fw-black px-2.5 py-0.5 rounded-pill">Boi 1</span>
-                </div>
-
-                <div class="row g-2">
-                    <!-- CARD 1: VALEU BOI [V VERDE] -->
-                    <div class="col-4">
-                        <button type="button" class="card-julgamento-btn" onclick="executarJulgamentoLocutor('VALEU_BOI')">
-                            <div class="card-icon-slot">
-                                <svg viewBox="0 0 100 100" style="width: 44px; height: 44px;">
-                                    <path d="M12 55 L38 82 L88 18" fill="none" stroke="#16A34A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                            </div>
-                            <div class="card-title-text">VALEU BOI</div>
-                            <span class="badge bg-success card-badge-sub">+10 PONTOS</span>
-                        </button>
-                    </div>
-
-                    <!-- CARD 2: RETORNO [R AMARELO] -->
-                    <div class="col-4">
-                        <button type="button" class="card-julgamento-btn" onclick="executarJulgamentoLocutor('RETORNO')">
-                            <div class="card-icon-slot">
-                                <span style="font-size: 3.2rem; font-weight: 900; line-height: 1; color: #EAB308; font-family: 'Arial Black', Impact, sans-serif;">R</span>
-                            </div>
-                            <div class="card-title-text">RETORNO</div>
-                            <span class="badge bg-warning text-dark card-badge-sub">BOI NOVO</span>
-                        </button>
-                    </div>
-
-                    <!-- CARD 3: ZERO [X VERMELHO PURO] -->
-                    <div class="col-4">
-                        <button type="button" class="card-julgamento-btn" onclick="executarJulgamentoLocutor('ZERO')">
-                            <div class="card-icon-slot">
-                                <svg viewBox="0 0 100 100" style="width: 44px; height: 44px;">
-                                    <line x1="20" y1="20" x2="80" y2="80" stroke="#DC2626" stroke-width="16" stroke-linecap="round" />
-                                    <line x1="80" y1="20" x2="20" y2="80" stroke="#DC2626" stroke-width="16" stroke-linecap="round" />
-                                </svg>
-                            </div>
-                            <div class="card-title-text">ZERO</div>
-                            <span class="badge bg-danger card-badge-sub">ELIMINADO</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Feedback Visual -->
-                <div id="feedbackAcao" class="mt-2 text-center small text-warning d-none">
-                    <span id="feedbackTexto"></span>
-                </div>
-            </div>
-            </div>
+            <!-- Cartão intencionalmente vazio para reconstrução do novo layout. -->
 
         </div>
 
@@ -803,6 +689,10 @@
 
         const c = cartoes[currentIndex];
 
+        // Os cartões estão temporariamente vazios para a reconstrução do layout.
+        // Evita que o código antigo tente preencher elementos removidos.
+        if (!document.getElementById('cardCategoria')) return;
+
         // Atualiza controles de navegação
         deckCounterEl.innerText = `${currentIndex + 1} / ${cartoes.length}`;
         btnAnterior.disabled = (currentIndex === 0);
@@ -923,6 +813,11 @@
     function renderizarProximosCartoes(termoFiltro = '') {
         const container = document.getElementById('proximosCardsContainer');
         if (!container) return;
+        // Conteúdo removido temporariamente a pedido do usuário.
+        container.innerHTML = '';
+        const totalBadge = document.getElementById('totalFilaBadge');
+        if (totalBadge) totalBadge.innerText = '0 fichas';
+        return;
 
         let html = '';
         let contagemVisivel = 0;
