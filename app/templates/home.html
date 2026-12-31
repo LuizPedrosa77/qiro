@@ -107,7 +107,9 @@
         .footer-social { display: flex; gap: 10px; font-size: 15px; }
         .copyright { margin-top: 32px; color: #ADA8A1; font-size: 11px; text-align: center; }
         .help-bubble { position: fixed; right: 18px; bottom: 18px; padding: 11px 14px; color: var(--orange); background: #FBFBFB; border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 2px 7px rgb(0 0 0 / 12%); font-size: 10px; font-weight: 700; text-align: center; text-decoration: none; text-transform: uppercase; }
-        html[data-theme="black"] .main-content, html[data-theme="dark"] .main-content { background-image: linear-gradient(rgb(18 33 24 / 88%), rgb(18 33 24 / 88%)), url("{% static 'images/qiro/patterns/qiro-pattern-01.png' %}"); background-size: auto, 420px; }
+        html[data-theme="black"] .main-content, html[data-theme="dark"] .main-content { position: relative; background: #122118; }
+        html[data-theme="black"] .main-content::before, html[data-theme="dark"] .main-content::before { content: ""; position: absolute; inset: 0; background-image: url("{% static 'images/qiro/patterns/qiro-pattern-01.png' %}"); background-size: 420px; filter: invert(1); opacity: 0.08; pointer-events: none; z-index: 0; }
+        html[data-theme="black"] .main-content > *, html[data-theme="dark"] .main-content > * { position: relative; z-index: 1; }
         html[data-theme="black"] .event-poster, html[data-theme="dark"] .event-poster { background: #122118; }
         html[data-theme="black"] .event-poster-placeholder, html[data-theme="dark"] .event-poster-placeholder { background: rgb(29 51 38 / 85%); border-color: rgb(209 208 207 / 35%); }
         html[data-theme="black"] .event-prize, html[data-theme="dark"] .event-prize { background: #122118; }
