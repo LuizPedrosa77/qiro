@@ -14,17 +14,17 @@
 
     <style>
         :root {
-            --qiro-dark: #0F1F17;
-            --qiro-green: #192D21;
-            --qiro-yellow: #FACC15;
-            --qiro-neutral: #BCB9B5;
+            --qiro-dark: #122118;
+            --qiro-green: #1D3326;
+            --qiro-yellow: #D1D0CF;
+            --qiro-neutral: #ADA8A1;
             --qiro-white: #FBFBFB;
         }
 
         body {
             font-family: 'Montserrat', sans-serif;
-            background: radial-gradient(circle at 50% 20%, #1c3829 0%, #0F1F17 70%, #070e0a 100%);
-            color: var(--qiro-white);
+            background: var(--qiro-ink, #122118);
+            color: var(--qiro-paper, #FBFBFB);
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -33,33 +33,33 @@
         }
 
         .auth-card {
-            background: #14261C;
-            border: 1px solid #254231;
+            background: var(--qiro-panel, #1D3326);
+            border: 1px solid var(--qiro-line, rgba(173, 168, 161, 0.28));
             border-radius: 24px;
             padding: 2.5rem;
             width: 100%;
             max-width: 460px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
         }
 
         .form-control {
-            background-color: #0F1F17;
-            border: 1px solid #254231;
-            color: #FFF;
+            background-color: var(--qiro-input-bg, #122118);
+            border: 1px solid var(--qiro-input-border, #ADA8A1);
+            color: var(--qiro-paper, #FBFBFB);
             padding: 0.8rem 1rem;
             border-radius: 12px;
         }
 
         .form-control:focus {
-            background-color: #0F1F17;
-            border-color: var(--qiro-yellow);
-            color: #FFF;
-            box-shadow: 0 0 0 0.25rem rgba(250, 204, 21, 0.2);
+            background-color: var(--qiro-input-bg, #122118);
+            border-color: var(--qiro-gold, #ADA8A1);
+            color: var(--qiro-paper, #FBFBFB);
+            box-shadow: 0 0 0 0.2rem rgba(29, 51, 38, 0.2);
         }
 
         .btn-yellow-glow {
-            background: linear-gradient(135deg, #FACC15 0%, #EAB308 100%);
-            color: #000;
+            background: var(--qiro-gold-light, #D1D0CF);
+            color: var(--qiro-btn-text, #122118);
             font-weight: 800;
             border: none;
             border-radius: 12px;
@@ -69,9 +69,19 @@
         }
 
         .btn-yellow-glow:hover {
-            background: #FDE047;
-            color: #000;
-            transform: scale(1.02);
+            background: #FBFBFB;
+            color: #122118;
+            transform: scale(1.01);
+        }
+
+        html[data-theme="light"] .btn-yellow-glow {
+            background: #1D3326;
+            color: #FBFBFB;
+        }
+
+        html[data-theme="light"] .btn-yellow-glow:hover {
+            background: #122118;
+            color: #FBFBFB;
         }
     </style>
 </head>

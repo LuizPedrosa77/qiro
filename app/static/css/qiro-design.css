@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
 
 /* ═══════════════════════════════════════════════════════════════
    QIRO DESIGN SYSTEM — SUPORTE MULTI-TEMA (LIGHT & BLACK)
@@ -53,13 +53,13 @@ html[data-theme="light"] {
 body {
   background: var(--qiro-ink);
   color: var(--qiro-paper);
-  font-family: "Barlow", "Montserrat", Arial, sans-serif;
+  font-family: "Montserrat", Arial, sans-serif;
   letter-spacing: .01em;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 h1, h2, h3, h4, h5, h6, .display-1, .display-2, .display-3, .display-4, .display-5, .display-6 {
-  font-family: "Barlow Condensed", "Montserrat", sans-serif;
+  font-family: "Montserrat", Arial, sans-serif;
   font-weight: 700;
   letter-spacing: .025em;
   color: var(--qiro-paper);

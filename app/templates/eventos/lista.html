@@ -16,23 +16,35 @@
     
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/qiro-design.css">
     <script src="{% static 'js/qiro-theme.js' %}"></script>
 
     <style>
         :root {
-            --qiro-bg: #0D1612;
-            --qiro-dark-header: #080E0B;
-            --qiro-card-bg: #14241B;
-            --qiro-card-inner: #0B130F;
-            --qiro-border: #233C2D;
-            --qiro-yellow: #EAB308;
-            --qiro-yellow-hover: #FACC15;
-            --qiro-blue-btn: #0284C7;
-            --qiro-green-btn: #16A34A;
-            --qiro-text-main: #F3F4F6;
-            --qiro-text-muted: #9CA3AF;
+            --qiro-bg: #122118;
+            --qiro-dark-header: #1D3326;
+            --qiro-card-bg: #1D3326;
+            --qiro-card-inner: #122118;
+            --qiro-border: rgba(173, 168, 161, 0.28);
+            --qiro-yellow: #D1D0CF;
+            --qiro-yellow-hover: #FBFBFB;
+            --qiro-blue-btn: #1D3326;
+            --qiro-green-btn: #D1D0CF;
+            --qiro-text-main: #FBFBFB;
+            --qiro-text-muted: #ADA8A1;
+        }
+        html[data-theme="light"] {
+            --qiro-bg: #FBFBFB;
+            --qiro-dark-header: #D1D0CF;
+            --qiro-card-bg: #FBFBFB;
+            --qiro-card-inner: #D1D0CF;
+            --qiro-border: #D1D0CF;
+            --qiro-yellow: #1D3326;
+            --qiro-yellow-hover: #122118;
+            --qiro-blue-btn: #1D3326;
+            --qiro-green-btn: #1D3326;
+            --qiro-text-main: #122118;
+            --qiro-text-muted: #ADA8A1;
         }
 
         body {
